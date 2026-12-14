@@ -83,6 +83,8 @@ jobs:
     needs: check
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0  # the gate compares with the run stored at the base commit
 
       - name: Install uv
         uses: astral-sh/setup-uv@v10.4.2
@@ -97,8 +99,22 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked
 
-      - name: Gate the no-model baseline (rules + Tesseract)
-        run: uv run python evals/run_eval.py --check 2>/dev/null
+      - name: Gate the no-model baseline against the run stored in this commit
+        run: uv run python evals/run_eval.py --check --quiet
+
+      # A change cannot pass by lowering the stored numbers in the same commit: the
+      # suite must also hold up against the run stored where this change started.
+      - name: Gate the no-model baseline against the base commit's stored run
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          run=evals/results/runs/rules-tesseract.json
+          if [ -z "$BASE" ] || [ "$BASE" = 0000000000000000000000000000000000000000 ] \
+             || ! git cat-file -e "$BASE:$run" 2>/dev/null; then
+            echo "no stored run at the base commit; skipped"; exit 0
+          fi
+          git show "$BASE:$run" > "$RUNNER_TEMP/base-run.json"
+          uv run python evals/run_eval.py --check --quiet --baseline "$RUNNER_TEMP/base-run.json"
 
       - name: Gate recorded Claude runs, if any were committed
         run: |
@@ -106,7 +122,7 @@ jobs:
             if [ -f "evals/results/runs/$config.json" ] && [ -d "evals/cassettes/$config" ]; then
               extractor="${config%%-*}"; ocr="${config#*-}"
               uv run python evals/run_eval.py --extractor "$extractor" --ocr "$ocr" \
-                --mode replay --check 2>/dev/null
+                --mode replay --check --quiet
             else
               echo "no recorded $config run; skipped"
             fi

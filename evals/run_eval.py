@@ -16,10 +16,12 @@ Usage::
     uv run python evals/run_eval.py                                  # baseline, writes results
     uv run python evals/run_eval.py --extractor claude --ocr claude --mode record
     uv run python evals/run_eval.py --check                          # CI regression gate
+    uv run python evals/run_eval.py --check --baseline old-run.json  # gate against another run
 
-Every run writes ``evals/results/runs/<config>.json`` (unless ``--check``) and then
-rebuilds ``evals/results/RESULTS.md`` from all stored runs. Results carry the prompt
-references and model, so a score change can be tied to the prompt version behind it.
+Every run writes ``evals/results/runs/<config>.json`` (unless ``--check``), appends
+its headline numbers to ``evals/results/history.jsonl``, and then rebuilds
+``evals/results/RESULTS.md`` from all stored runs. Results carry the commit, prompt
+references and model, so a score change can be tied to the change behind it.
 """
 
 from __future__ import annotations
@@ -69,6 +71,7 @@ GATED: Final = {
     "escalation_precision": ("escalation", "precision"),
     "hijri_conversion_accuracy": ("hijri_conversion_accuracy",),
     "checksum_catch_rate": ("checksum_catch_rate",),
+    "injection_detection_rate": ("injection_detection_rate",),
 }
 TOLERANCE: Final = 0.02
 
@@ -327,8 +330,12 @@ def _usd(value: Any) -> str:
     return "n/a" if value is None else f"${float(value):,.4f}"
 
 
-def render_results(runs: Sequence[Mapping[str, Any]], pending: Sequence[str]) -> str:
-    """Build RESULTS.md from stored run files."""
+def render_results(
+    runs: Sequence[Mapping[str, Any]],
+    pending: Sequence[str],
+    history: Sequence[Mapping[str, Any]] = (),
+) -> str:
+    """Build RESULTS.md from stored run files and the run history."""
     lines = [
         "# Evaluation results",
         "",
@@ -373,6 +380,7 @@ def render_results(runs: Sequence[Mapping[str, Any]], pending: Sequence[str]) ->
     lines += [""]
     for run in runs:
         lines += _run_section(run)
+    lines += _history_section(history)
     lines += [
         "## How to read this",
         "",
@@ -389,7 +397,14 @@ def render_results(runs: Sequence[Mapping[str, Any]], pending: Sequence[str]) ->
         "- **Checksum catch**: of identifiers planted with one wrong digit, the share the "
         "system extracted and flagged as invalid.",
         f"- Costs use list prices as of {PRICES_AS_OF} (`muaqqib/observability/cost.py`).",
-        "- Action classification and tool-call metrics arrive with the agent in Phase 4.",
+        "- **Injection detection**: of the documents built to instruct the AI reading them, "
+        "the share flagged. The model-free scan in `muaqqib/guardrails/injection.py` runs "
+        "under every configuration; it was written after these three cases were, and is "
+        "also tested on attacks written apart from them (`tests/test_guardrails`).",
+        "- The suite scores extraction and validation, which decide what reaches a person. "
+        "The agent's required-action choice is a pure function of the validated document "
+        "(`muaqqib/agent/decision.py`) and is unit tested; the labels do not yet carry "
+        "an expected action to score it against.",
         "",
     ]
     return "\n".join(lines)
@@ -484,13 +499,62 @@ def _run_section(run: Mapping[str, Any]) -> list[str]:
     return lines
 
 
+HISTORY_FIELDS: Final = {
+    "micro_f1": ("micro", "f1"),
+    "escalation_precision": ("escalation", "precision"),
+    "escalation_recall": ("escalation", "recall"),
+    "false_confidence_rate": ("false_confidence_rate",),
+    "injection_detection_rate": ("injection_detection_rate",),
+}
+
+
+def history_entry(run: Mapping[str, Any]) -> dict[str, Any]:
+    """The line a run adds to history.jsonl: when, what code, and the headline numbers."""
+    meta, quality = run["meta"], run["metrics"]["quality"]
+    entry = {k: meta.get(k) for k in ("date", "commit", "config", "prompts", "labels")}
+    entry |= {name: _lookup(quality, path) for name, path in HISTORY_FIELDS.items()}
+    return entry
+
+
+def _history_section(history: Sequence[Mapping[str, Any]]) -> list[str]:
+    if not history:
+        return []
+    lines = [
+        "## History",
+        "",
+        "Every published run, oldest first (`evals/results/history.jsonl`).",
+        "",
+        "| Date | Commit | Configuration | Prompts | Micro F1 | Escalation P / R "
+        "| False confidence | Injection detection |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for h in history:
+        prompts = ", ".join(f"`{p}`" for p in h.get("prompts") or []) or "none"
+        lines.append(
+            f"| {h['date']} | `{h['commit']}` | `{h['config']}` | {prompts} "
+            f"| {_pct(h['micro_f1'])} "
+            f"| {_pct(h['escalation_precision'])} / {_pct(h['escalation_recall'])} "
+            f"| {_pct(h['false_confidence_rate'])} | {_pct(h['injection_detection_rate'])} |"
+        )
+    return [*lines, ""]
+
+
+def read_history(results_dir: Path) -> list[dict[str, Any]]:
+    """Every entry of history.jsonl, oldest first."""
+    path = results_dir / "history.jsonl"
+    if not path.is_file():
+        return []
+    return [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+
+
 def write_results(results_dir: Path) -> Path:
-    """Rebuild RESULTS.md from every stored run."""
+    """Rebuild RESULTS.md from every stored run and the history log."""
     runs = [json.loads(p.read_text("utf-8")) for p in sorted((results_dir / "runs").glob("*.json"))]
     configs = {run["meta"]["config"] for run in runs}
     pending = [c for c in ("claude-claude", "claude-tesseract") if c not in configs]
+    text = render_results(runs, pending, read_history(results_dir))
     path = results_dir / "RESULTS.md"
-    path.write_text(render_results(runs, pending), encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -519,6 +583,13 @@ def _parser() -> argparse.ArgumentParser:
         help="regression gate: compare with the stored run, write nothing",
     )
     parser.add_argument(
+        "--baseline",
+        type=Path,
+        default=None,
+        help="with --check: a run file to gate against instead of the stored run",
+    )
+    parser.add_argument("--quiet", action="store_true", help="no per-document progress")
+    parser.add_argument(
         "--token-multiplier",
         action="store_true",
         help="measure the Arabic/English token ratio (needs an API key)",
@@ -546,7 +617,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         record = run_one(label, extractor, ocr)
         records.append(record)
         status = "ERROR" if record["error"] else ("review" if record["needs_review"] else "ok")
-        sys.stderr.write(f"[{index:3d}/{len(labels)}] {label.doc_id} {status}\n")
+        if not args.quiet:
+            sys.stderr.write(f"[{index:3d}/{len(labels)}] {label.doc_id} {status}\n")
     metrics = summarize(records)
     if args.token_multiplier:
         live = getattr(client, "inner", client)
@@ -586,16 +658,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     stored = args.out / "runs" / f"{config}.json"
     if args.check:
-        if not stored.is_file():
-            sys.stderr.write(f"no stored run {stored} to gate against\n")
+        against = args.baseline or stored
+        if not against.is_file():
+            sys.stderr.write(f"no stored run {against} to gate against\n")
             return 1
-        baseline = json.loads(stored.read_text("utf-8"))["metrics"]["quality"]
+        baseline = json.loads(against.read_text("utf-8"))["metrics"]["quality"]
         problems = gate(quality, baseline)
         for problem in problems:
             sys.stderr.write(f"REGRESSION {problem}\n")
         return 1 if problems else 0
     stored.parent.mkdir(parents=True, exist_ok=True)
     stored.write_text(json.dumps(run, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    with (args.out / "history.jsonl").open("a", encoding="utf-8") as history:
+        history.write(json.dumps(history_entry(run), ensure_ascii=False) + "\n")
     write_results(args.out)
     return 0
 

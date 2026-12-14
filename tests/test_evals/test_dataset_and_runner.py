@@ -173,7 +173,13 @@ def test_results_markdown_and_pending_configs(tmp_path: Path) -> None:
     }
     (tmp_path / "runs").mkdir()
     (tmp_path / "runs" / "rules-tesseract.json").write_text(json.dumps(run), "utf-8")
+    entry = run_eval.history_entry(run)
+    assert entry["commit"] == "abc1234"
+    assert entry["micro_f1"] == metrics["quality"]["micro"]["f1"]
+    (tmp_path / "history.jsonl").write_text(json.dumps(entry) + "\n\n", "utf-8")
     text = run_eval.write_results(tmp_path).read_text("utf-8")
+    assert "## History" in text
+    assert "| 2026-12-14 | `abc1234` | `rules-tesseract` | none |" in text
     assert "`rules-tesseract`" in text
     assert "`claude-claude` | not yet run" in text
     assert "median 2.3x" in text
@@ -183,6 +189,29 @@ def test_results_markdown_and_pending_configs(tmp_path: Path) -> None:
 def test_check_mode_gates_against_the_stored_run(capsys: pytest.CaptureFixture[str]) -> None:
     assert run_eval.main(["--check", "--limit", "5"]) in (0, 1)
     assert "rules-tesseract" in capsys.readouterr().out
+
+
+def test_check_against_a_given_baseline(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    perfect = {"metrics": {"quality": _quality(1.0, 1.0, 0.0)}}
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(perfect), "utf-8")
+    assert run_eval.main(["--check", "--quiet", "--limit", "5", "--baseline", str(baseline)]) == 1
+    err = capsys.readouterr().err
+    assert "REGRESSION micro_f1" in err
+    assert "[  1/" not in err  # --quiet leaves only the verdict on stderr
+    missing = tmp_path / "missing.json"
+    assert run_eval.main(["--check", "--quiet", "--limit", "1", "--baseline", str(missing)]) == 1
+
+
+def test_a_run_appends_to_the_history(tmp_path: Path) -> None:
+    out = tmp_path / "results"
+    assert run_eval.main(["--quiet", "--limit", "2", "--out", str(out)]) == 0
+    assert run_eval.main(["--quiet", "--limit", "2", "--out", str(out)]) == 0
+    history = run_eval.read_history(out)
+    assert len(history) == 2
+    assert history[0]["config"] == "rules-tesseract"
+    assert "## History" in (out / "RESULTS.md").read_text("utf-8")
+    assert run_eval.read_history(tmp_path / "nowhere") == []
 
 
 def test_live_modes_need_a_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
