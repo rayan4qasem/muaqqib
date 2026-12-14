@@ -231,3 +231,8 @@ def test_parse_hijri_rejects_non_dates(text: str) -> None:
 def test_parse_hijri_rejects_impossible_month() -> None:
     with pytest.raises(ValueError, match="month"):
         parse_hijri("1447/13/01")
+
+
+def test_parse_hijri_rejects_long_input_quickly() -> None:
+    with pytest.raises(ValueError, match="longer than"):
+        parse_hijri("1" + " " * 100_000 + "x")

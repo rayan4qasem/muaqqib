@@ -155,9 +155,12 @@ def to_gregorian(
         HijriRangeError: If the year is outside the Umm al-Qura table.
 
     Example:
-        >>> to_gregorian(HijriDate(1447, 6, 15))
-        DateResolution(earliest=datetime.date(2025, 12, 6), latest=datetime.date(2025, 12, 6), reasons=frozenset())
-    """  # noqa: E501
+        >>> result = to_gregorian(HijriDate(1447, 6, 15))
+        >>> result.earliest, result.is_exact
+        (datetime.date(2025, 12, 6), True)
+        >>> sorted(to_gregorian(HijriDate(1447, 6, 30)).reasons)
+        [<Uncertainty.DAY_30_IN_29_DAY_MONTH: 'day_30_in_29_day_month'>]
+    """
     length = hijri_month_length(hijri.year, hijri.month)
     if hijri.day <= length:
         result = DateResolution.exact(_uq_to_gregorian(hijri.year, hijri.month, hijri.day))
@@ -206,7 +209,8 @@ class Deadline:
 def add_days(issued: DateResolution, days: int) -> Deadline:
     """Deadline ``days`` days after the issue date (e.g. "خلال ١٥ يوماً من تاريخه").
 
-    Days are the same length in both calendars, so this adds no uncertainty of its own.
+    Days are the same in both calendars, so this adds no uncertainty of its own; the
+    count is recorded as Gregorian because the result is a Gregorian range.
     """
     return Deadline(issued, issued.shift(days), Calendar.GREGORIAN, f"{days} days")
 
@@ -258,6 +262,7 @@ def add_gregorian_months(issued: date, months: int) -> Deadline:
 _SEP = r"\s*[/\-.]\s*"
 _HIJRI_YMD: Final = re.compile(rf"^(\d{{4}}){_SEP}(\d{{1,2}}){_SEP}(\d{{1,2}})$")
 _HIJRI_DMY: Final = re.compile(rf"^(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{4}})$")
+_MAX_DATE_LENGTH: Final = 64  # longer input is not a date; also bounds regex work
 _HIJRI_SUFFIX: Final = re.compile(r"\s*ه\s*\.?$")  # هـ once tatweel is stripped
 
 
@@ -275,6 +280,9 @@ def parse_hijri(text: str) -> HijriDate:
         HijriDate(year=1447, month=6, day=15)
     """
     cleaned = strip_tatweel(to_western_digits(strip_bidi_controls(text))).strip()
+    if len(cleaned) > _MAX_DATE_LENGTH:
+        msg = f"not a Hijri date: input longer than {_MAX_DATE_LENGTH} characters"
+        raise ValueError(msg)
     cleaned = _HIJRI_SUFFIX.sub("", cleaned)
     if match := _HIJRI_YMD.match(cleaned):
         year, month, day = (int(g) for g in match.groups())
