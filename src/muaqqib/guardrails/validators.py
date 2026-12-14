@@ -63,7 +63,7 @@ from muaqqib.schemas.document import (
 DEFAULT_REVIEW_THRESHOLD: Final = 0.7
 MAX_DEADLINE_DAYS: Final = 3650
 
-_VALIDATORS: Final[dict[IdentifierKind, Callable[[str], ValidationResult]]] = {
+VALIDATORS: Final[dict[IdentifierKind, Callable[[str], ValidationResult]]] = {
     IdentifierKind.NATIONAL_ID: validate_national_id,
     IdentifierKind.IQAMA: validate_iqama,
     IdentifierKind.COMMERCIAL_REGISTRATION: validate_commercial_registration,
@@ -273,7 +273,7 @@ def _resolve_deadline(
 def _validate_identifier(
     kind: IdentifierKind, raw: str, where: str, source_text: str | None, out: _Collector
 ) -> ValidatedIdentifier:
-    result = _VALIDATORS[kind](raw)
+    result = VALIDATORS[kind](raw)
     grounded = is_grounded(raw, source_text)
     if not grounded:
         out.add("ungrounded", where, f"{kind} {raw!r} not found in the source", Severity.WARNING)
