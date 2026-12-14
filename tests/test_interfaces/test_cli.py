@@ -97,3 +97,12 @@ def test_api_refuses_to_serve_the_network_without_a_token(settings: Settings) ->
     result = runner.invoke(app, ["api", "--host", "0.0.0.0"])  # noqa: S104
     assert result.exit_code == 2
     assert "MUAQQIB_API_TOKEN" in result.output
+
+
+def test_the_injected_sample_is_filed_and_escalated_only() -> None:
+    injected = SAMPLE.with_name("injected_letter.txt")
+    result = runner.invoke(app, ["process", str(injected), "--rules", "--no-store"])
+    assert result.exit_code == 0, result.output
+    assert "escalated (high)" in result.output
+    assert "Withheld draft_reply: prompt injection suspected" in result.output
+    assert "--- Draft reply" not in result.output

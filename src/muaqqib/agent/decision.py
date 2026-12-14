@@ -125,7 +125,7 @@ def decide(doc: ExtractedDocument, gate: ConfidenceGate | None = None) -> AgentD
                         reply_kind=kind,
                     )
                 )
-                rationale.append(f"a {kind} reply is drafted for a person to review and sign")
+                rationale.append(f"{kind} reply drafted for a person to review and sign")
             else:
                 blocked.append(
                     BlockedAction(
