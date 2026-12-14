@@ -292,3 +292,64 @@ def parse_hijri(text: str) -> HijriDate:
         msg = f"not a Hijri date: {text!r}"
         raise ValueError(msg)
     return HijriDate(year, month, day)
+
+
+_GREGORIAN_SUFFIX: Final = re.compile(r"\s*م\s*\.?$")
+_ISO_LIKE: Final = re.compile(rf"^(\d{{4}}){_SEP}(\d{{1,2}}){_SEP}(\d{{1,2}})$")
+_DAY_FIRST: Final = re.compile(rf"^(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{4}})$")
+_NAMED_MONTH: Final = re.compile(r"^(\d{1,2})\s+(\S+)\s+(\d{4})$")
+_GREGORIAN_MONTHS: Final = {
+    "يناير": 1,
+    "فبراير": 2,
+    "مارس": 3,
+    "ابريل": 4,
+    "أبريل": 4,
+    "إبريل": 4,
+    "مايو": 5,
+    "يونيو": 6,
+    "يوليو": 7,
+    "اغسطس": 8,
+    "أغسطس": 8,
+    "سبتمبر": 9,
+    "اكتوبر": 10,
+    "أكتوبر": 10,
+    "نوفمبر": 11,
+    "ديسمبر": 12,
+}
+
+
+def parse_gregorian(text: str) -> date:
+    """Parse a written Gregorian date such as ``٢٠٢٥/١٢/٠٦م`` or ``6 ديسمبر 2025م``.
+
+    Accepts the same digits and separators as :func:`parse_hijri`, an optional م
+    suffix, and Arabic month names. Numeric dates with the year last are read
+    day-first, as Saudi correspondence writes them.
+
+    Raises:
+        ValueError: If the text is not a valid Gregorian date.
+
+    Example:
+        >>> parse_gregorian("٢٠٢٥/١٢/٠٦م")
+        datetime.date(2025, 12, 6)
+        >>> parse_gregorian("6 ديسمبر 2025م")
+        datetime.date(2025, 12, 6)
+    """
+    cleaned = strip_tatweel(to_western_digits(strip_bidi_controls(text))).strip()
+    if len(cleaned) > _MAX_DATE_LENGTH:
+        msg = f"not a Gregorian date: input longer than {_MAX_DATE_LENGTH} characters"
+        raise ValueError(msg)
+    cleaned = _GREGORIAN_SUFFIX.sub("", cleaned)
+    if match := _ISO_LIKE.match(cleaned):
+        year, month, day = (int(g) for g in match.groups())
+    elif match := _DAY_FIRST.match(cleaned):
+        day, month, year = (int(g) for g in match.groups())
+    elif (match := _NAMED_MONTH.match(cleaned)) and match.group(2) in _GREGORIAN_MONTHS:
+        day, month, year = (
+            int(match.group(1)),
+            _GREGORIAN_MONTHS[match.group(2)],
+            int(match.group(3)),
+        )
+    else:
+        msg = f"not a Gregorian date: {text!r}"
+        raise ValueError(msg)
+    return date(year, month, day)

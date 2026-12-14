@@ -13,6 +13,7 @@ from muaqqib.arabic.dates import (
     add_gregorian_months,
     add_hijri_months,
     hijri_month_length,
+    parse_gregorian,
     parse_hijri,
     to_gregorian,
     to_hijri,
@@ -236,3 +237,26 @@ def test_parse_hijri_rejects_impossible_month() -> None:
 def test_parse_hijri_rejects_long_input_quickly() -> None:
     with pytest.raises(ValueError, match="longer than"):
         parse_hijri("1" + " " * 100_000 + "x")
+
+
+# --- parse_gregorian ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("٢٠٢٥/١٢/٠٦م", date(2025, 12, 6)),
+        ("06/12/2025م", date(2025, 12, 6)),
+        ("2025-12-06", date(2025, 12, 6)),
+        ("6 ديسمبر 2025م", date(2025, 12, 6)),
+        ("\N{RIGHT-TO-LEFT MARK}١ أغسطس ٢٠٢٦ م", date(2026, 8, 1)),
+    ],
+)
+def test_parse_gregorian(text: str, expected: date) -> None:
+    assert parse_gregorian(text) == expected
+
+
+@pytest.mark.parametrize("text", ["٢٠٢٥/١٣/٠١م", "6 بلوتو 2025", "ليس تاريخاً", "1" * 80])
+def test_parse_gregorian_rejects(text: str) -> None:
+    with pytest.raises(ValueError, match=r"(?i)not a gregorian date|month must be"):
+        parse_gregorian(text)
