@@ -14,6 +14,9 @@ and against the source text itself:
   OCR or the model misread a digit.
 * **Confidence** reported by the model is capped wherever validation found a
   problem, and anything below the review threshold sends the document to a person.
+* **Prompt injection.** The source text is scanned for instructions aimed at an AI
+  (:mod:`muaqqib.guardrails.injection`) whatever the model said, so a model that
+  was persuaded by the letter cannot clear the flag.
 """
 
 from __future__ import annotations
@@ -46,6 +49,7 @@ from muaqqib.arabic.identifiers import (
     validate_vat,
 )
 from muaqqib.arabic.normalize import normalize_for_matching
+from muaqqib.guardrails.injection import scan_for_injection
 from muaqqib.schemas.document import (
     DateMention,
     DateRole,
@@ -404,8 +408,14 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     ]
     confidence = _confidence(payload, out)
 
+    # The model's own flag, and a model-free scan that a persuaded model cannot switch off.
+    scan = scan_for_injection(source_text) if source_text else None
+    if scan is not None and scan.suspected:
+        out.add("injection_pattern", "source_text", scan.describe(), Severity.WARNING)
+    injection_suspected = payload.injection_suspected or bool(scan and scan.suspected)
+
     reasons: list[str] = []
-    if payload.injection_suspected:
+    if injection_suspected:
         reasons.append("document contains instructions aimed at an AI system")
     reasons.extend(
         sorted(
@@ -445,7 +455,7 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
         required_actions=_clean_list(payload.required_actions),
         required_documents=_clean_list(payload.required_documents),
         language=payload.language,
-        injection_suspected=payload.injection_suspected,
+        injection_suspected=injection_suspected,
         confidence=confidence,
         issues=out.issues,
         needs_review=bool(reasons),
