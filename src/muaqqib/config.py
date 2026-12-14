@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     log_level: LogLevel = "INFO"
     db_path: Path = Path("data/muaqqib.sqlite3")
     max_tokens_per_run: int = Field(default=200_000, gt=0)
+    review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
 
 
 @lru_cache(maxsize=1)

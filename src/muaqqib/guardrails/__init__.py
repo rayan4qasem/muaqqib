@@ -1,1 +1,1 @@
-"""guardrails package (implemented in a later phase; see README section 10)."""
+"""Guardrails: validation of model output before anything acts on it."""

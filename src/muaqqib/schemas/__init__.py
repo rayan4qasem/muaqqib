@@ -1,1 +1,1 @@
-"""schemas package (implemented in a later phase; see README section 10)."""
+"""The contract of the system: validated document models."""
