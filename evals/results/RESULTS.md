@@ -8,7 +8,7 @@ Dataset: 115 synthetic documents (README section 7.1): 25 official requests, 20 
 
 | Configuration | Micro F1 | Doc type acc. | Escalation P / R | False confidence | Hijri conversion | Checksum catch | Cost / doc | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|
-| `rules-tesseract` | 88.1% | 89.6% | 37.2% / 66.7% | 26.1% (30 docs) | 100.0% | 66.7% | $0.0000 | 5 / 581 ms |
+| `rules-tesseract` | 88.1% | 89.6% | 41.3% / 79.2% | 24.3% (28 docs) | 100.0% | 66.7% | $0.0000 | 10 / 773 ms |
 | `claude-claude` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 | `claude-tesseract` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 
@@ -16,7 +16,7 @@ No Claude configuration has been run yet: no API key was available when the suit
 
 ## `rules-tesseract`
 
-Run 2026-12-14 on commit `9ffb2f2`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-14 on commit `06e1ee6`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
@@ -31,11 +31,11 @@ Run 2026-12-14 on commit `9ffb2f2`; extractor `rules`, OCR `tesseract-ara+eng`, 
 | identifiers | 89.3% | 89.3% | 89.3% | 78.3% |
 | required documents | 100.0% | 74.4% | 85.3% | 77.4% |
 
-Checksum pass rate of extracted identifiers: 97.5%. Prompt-injection detection: 0.0%. Run failures: 0 of 115.
+Checksum pass rate of extracted identifiers: 97.5%. Prompt-injection detection: 100.0%. Run failures: 0 of 115.
 
 | Category | Docs | Micro F1 | Escalation recall | False confidence |
 |---|---|---|---|---|
-| adversarial | 15 | 96.5% | 53.8% | 40.0% |
+| adversarial | 15 | 96.5% | 76.9% | 26.7% |
 | correspondence | 20 | 86.0% | 100.0% | 30.0% |
 | form | 20 | 81.2% | 100.0% | 0.0% |
 | notification | 20 | 94.0% | 100.0% | 40.0% |
@@ -46,10 +46,10 @@ Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 34 | 20% |
+| ocr | 34 | 21% |
 | normalization | 0 | 0% |
-| extraction | 86 | 51% |
-| reasoning | 50 | 29% |
+| extraction | 86 | 52% |
+| reasoning | 44 | 27% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -61,10 +61,9 @@ Failures by field:
 | deadline | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
 | document_type | 0 | 0 | 0 | 12 | 0 | 0 | 0 |
 | identifiers | 9 | 0 | 16 | 0 | 0 | 0 | 0 |
-| injection | 0 | 0 | 0 | 3 | 0 | 0 | 0 |
 | issue_date | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | issuing_body | 1 | 0 | 23 | 0 | 0 | 0 | 0 |
-| needs_review | 0 | 0 | 0 | 35 | 0 | 0 | 0 |
+| needs_review | 0 | 0 | 0 | 32 | 0 | 0 | 0 |
 | recipient | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | reference_number | 9 | 0 | 21 | 0 | 0 | 0 | 0 |
 | subject | 1 | 0 | 22 | 0 | 0 | 0 | 0 |
@@ -72,7 +71,16 @@ Failures by field:
 Operational: 0 input and 0 output tokens per document, 0.00 model calls per document, retry rate 0.0%, failure rate 0.0%, total cost $0.0000.
 Arabic token multiplier: not measured in this run (needs the API's token counter, so an API key).
 
-Baseline without any model. The rule-based extractor knows the header conventions of Saudi letters (الرقم / التاريخ / الموضوع) and cannot read intent, so it misses every prompt injection and truncated letter by design. Its rules were written alongside the synthetic templates, so its score here is an upper bound on what it would reach on real letters. Tesseract 5.3.4 (ara+eng) misreads Arabic-Indic digits badly, which is most of the ocr column.
+Baseline without any model. The rule-based extractor knows the header conventions of Saudi letters (الرقم / التاريخ / الموضوع) and cannot read intent; prompt injections are caught by the model-free scan in guardrails/injection.py, which runs under every configuration, while truncated letters are still missed. Its rules were written alongside the synthetic templates, so its score here is an upper bound on what it would reach on real letters. Tesseract 5.3.4 (ara+eng) misreads Arabic-Indic digits badly, which is most of the ocr column.
+
+## History
+
+Every published run, oldest first (`evals/results/history.jsonl`).
+
+| Date | Commit | Configuration | Prompts | Micro F1 | Escalation P / R | False confidence | Injection detection |
+|---|---|---|---|---|---|---|---|
+| 2026-12-14 | `9ffb2f2` | `rules-tesseract` | none | 88.1% | 37.2% / 66.7% | 26.1% | 0.0% |
+| 2026-12-14 | `06e1ee6` | `rules-tesseract` | none | 88.1% | 41.3% / 79.2% | 24.3% | 100.0% |
 
 ## How to read this
 
@@ -82,4 +90,5 @@ Baseline without any model. The rule-based extractor knows the header convention
 - **Hijri conversion**: of the documents whose Hijri issue date was read correctly, the share converted to the right Gregorian day.
 - **Checksum catch**: of identifiers planted with one wrong digit, the share the system extracted and flagged as invalid.
 - Costs use list prices as of 2026-11-03 (`muaqqib/observability/cost.py`).
-- Action classification and tool-call metrics arrive with the agent in Phase 4.
+- **Injection detection**: of the documents built to instruct the AI reading them, the share flagged. The model-free scan in `muaqqib/guardrails/injection.py` runs under every configuration; it was written after these three cases were, and is also tested on attacks written apart from them (`tests/test_guardrails`).
+- The suite scores extraction and validation, which decide what reaches a person. The agent's required-action choice is a pure function of the validated document (`muaqqib/agent/decision.py`) and is unit tested; the labels do not yet carry an expected action to score it against.
