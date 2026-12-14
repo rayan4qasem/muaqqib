@@ -48,7 +48,8 @@ ignore = [
 allowed-confusables = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩", "ـ", "ا", "ه", "ى", "ي"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D", "PLR0913", "RUF001", "RUF003"]
+"tests/**" = ["S101", "S311", "D", "PLR0913", "RUF001", "RUF003", "PLC0415"]
+"evals/generate_dataset.py" = ["RUF001", "T201"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -58,7 +59,7 @@ python_version = "3.12"
 strict = true
 warn_unreachable = true
 mypy_path = "src"
-files = ["src", "tests"]
+files = ["src", "tests", "evals"]
 plugins = ["pydantic.mypy"]
 
 [tool.pydantic-mypy]
