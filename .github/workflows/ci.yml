@@ -56,3 +56,38 @@ jobs:
 
       - name: Smoke test
         run: docker run --rm muaqqib:ci
+
+  eval:
+    name: Evaluation regression gate
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Tesseract (Arabic)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-ara
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Gate the no-model baseline (rules + Tesseract)
+        run: uv run python evals/run_eval.py --check 2>/dev/null
+
+      - name: Gate recorded Claude runs, if any were committed
+        run: |
+          for config in claude-claude claude-tesseract; do
+            if [ -f "evals/results/runs/$config.json" ] && [ -d "evals/cassettes/$config" ]; then
+              extractor="${config%%-*}"; ocr="${config#*-}"
+              uv run python evals/run_eval.py --extractor "$extractor" --ocr "$ocr" \
+                --mode replay --check 2>/dev/null
+            else
+              echo "no recorded $config run; skipped"
+            fi
+          done

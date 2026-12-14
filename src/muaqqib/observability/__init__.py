@@ -1,1 +1,1 @@
-"""observability package (implemented in a later phase; see README section 10)."""
+"""Observability: token and cost accounting now; tracing arrives in Phase 6."""

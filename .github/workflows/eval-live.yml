@@ -1,0 +1,57 @@
+name: Live evaluation
+
+# Runs the suite against the Claude API. Manual only: it spends money.
+# Needs the repository secret ANTHROPIC_API_KEY. Results and recorded responses are
+# uploaded as an artifact; commit them to publish the numbers and let CI replay them.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ocr:
+        description: OCR engine for the scanned documents
+        type: choice
+        options: [claude, tesseract]
+        default: claude
+      limit:
+        description: Only the first N documents (empty for all 115)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Tesseract (Arabic)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-ara
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Run the evaluation
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          LIMIT: ${{ inputs.limit }}
+          OCR: ${{ inputs.ocr }}
+        run: |
+          args=(--extractor claude --ocr "$OCR" --mode record --token-multiplier)
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          uv run python evals/run_eval.py "${args[@]}"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: eval-results
+          path: |
+            evals/results/
+            evals/cassettes/

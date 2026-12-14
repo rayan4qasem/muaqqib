@@ -376,6 +376,8 @@ A README containing "accuracy improved from 71% to 89%, and here is the breakdow
 
 Wire the eval suite into CI. A pull request that lowers accuracy fails. This is how real AI teams work and almost no junior candidate has done it.
 
+**Current numbers:** [`evals/results/RESULTS.md`](evals/results/RESULTS.md). The CI job *Evaluation regression gate* re-runs the suite on every push and fails if a gated metric drops more than two points below the stored run.
+
 ---
 
 ## 8. Guardrails and Safety
@@ -499,10 +501,15 @@ cp .env.example .env
 # set ANTHROPIC_API_KEY
 
 uv run pytest
-uv run muaqqib process examples/sample_letter.pdf
 
-# Evals
+# Extract one document (Phase 2). --rules runs without an API key.
+uv run python -m muaqqib.extraction examples/sample_letter.pdf
+uv run python -m muaqqib.extraction examples/sample_letter.txt --rules
+# (the `muaqqib process` CLI arrives in Phase 5)
+
+# Evals (Phase 3). Without a key this runs the rules + Tesseract baseline.
 uv run python evals/run_eval.py --dataset evals/dataset --out evals/results
+uv run python evals/run_eval.py --extractor claude --ocr claude --token-multiplier
 
 # MCP server
 uv run python -m muaqqib.mcp_server
