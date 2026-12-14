@@ -51,7 +51,7 @@ _DIGITS: Final = re.compile(r"(?<![\dA-Z])(\d{15}|\d{10})(?![\dA-Z])")
 _IBAN: Final = re.compile(r"SA\d{2}(?:\s?[0-9A-Z]){20}")
 _DAYS: Final = re.compile(
     r"(?:خلال|في مدة لا تتجاوز|في موعد لا يتجاوز|مهلة(?: قدرها)?)\s+"
-    r"(\d+|[ء-ي]+(?:\s+(?:عشر|عشرة))?)\s*(?:\(\s*\d+\s*\)\s*)?"
+    r"(\(\s*\d+\s*\)|\d+|[\u0621-\u064a]+(?:\s+(?:عشر|عشرة))?)\s*(?:\(\s*\d+\s*\)\s*)?"
     r"(يوما|يوم|ايام|أيام|اسبوعا|أسبوعا|اسبوع|أسبوع|اسابيع|أسابيع)"
 )
 _DUAL: Final = re.compile(
@@ -77,8 +77,9 @@ _NUMBER_WORDS: Final = {
     "عشرة": 10,
     "عشر": 10,
     "خمسة عشر": 15,
-    "خمس عشرة": 15,
+    "أربعة عشر": 14,
     "عشرين": 20,
+    "خمس عشرة": 15,
     "ثلاثين": 30,
     "ستين": 60,
     "تسعين": 90,
@@ -97,7 +98,7 @@ _ORG_SKIP: Final = ("المملكة العربية السعودية", "بسم ا
 
 
 def _words_to_days(phrase: str, unit: str) -> int | None:
-    phrase = normalize_for_matching(phrase).strip()
+    phrase = normalize_for_matching(phrase).strip("() \t")
     if phrase.isdigit():
         count = int(phrase)
     else:
@@ -183,10 +184,14 @@ def _find_identifiers(text: str, western: str) -> list[IdentifierMention]:
         )
     for match in _DIGITS.finditer(western):
         digits = match.group(1)
-        context = normalize_for_matching(western[max(0, match.start() - 40) : match.start()])
+        context = normalize_for_matching(western[max(0, match.start() - 30) : match.start()])
+        person = max(context.rfind("هويه"), context.rfind("اقامه"))
+        registry = max(
+            context.rfind("سجل تجاري"), context.rfind("السجل التجاري"), context.rfind("الموحد")
+        )
         if len(digits) == 15:
             kind = IdentifierKind.VAT
-        elif "سجل" in context or "الموحد" in context or "المنشاه" in context:
+        elif registry > person:
             kind = IdentifierKind.COMMERCIAL_REGISTRATION
         elif digits.startswith("1"):
             kind = IdentifierKind.NATIONAL_ID
