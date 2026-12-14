@@ -28,8 +28,10 @@ from muaqqib.extraction.base import ExtractionError
 from muaqqib.extraction.pipeline import extract_file
 from muaqqib.ingest.loader import UnsupportedDocumentError
 from muaqqib.ingest.ocr import OcrError
+from muaqqib.llm import LLMError
 from muaqqib.schemas.trace import Outcome
 from muaqqib.storage.db import Store
+from muaqqib.tools.create_deadline import to_calendar
 
 app = typer.Typer(
     name="muaqqib",
@@ -128,7 +130,7 @@ def process(  # noqa: PLR0913, PLR0917 - one parameter per CLI option
     if trace is not None:
         trace.write_text(report.trace.model_dump_json(indent=2) + "\n", encoding="utf-8")
     if ics is not None and report.deadlines:
-        ics.write_text("".join(d.to_ics() for d in report.deadlines), encoding="utf-8")
+        ics.write_text(to_calendar(report.deadlines), encoding="utf-8")
     if report.outcome in (Outcome.FAILED, Outcome.BUDGET_EXCEEDED):
         raise typer.Exit(1)
 
@@ -143,7 +145,7 @@ def extract(path: FileArg, model: RulesOpt = None, ocr: OcrOpt = "auto") -> None
     except MissingApiKeyError as exc:
         typer.echo(f"error: {exc} (use --rules)", err=True)
         raise typer.Exit(2) from exc
-    except (ExtractionError, OcrError, UnsupportedDocumentError, OSError) as exc:
+    except (ExtractionError, OcrError, LLMError, UnsupportedDocumentError, OSError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
     sys.stdout.write(run.document.model_dump_json(indent=2) + "\n")
@@ -170,7 +172,7 @@ def deadlines(
         hijri = f" ({entry.act_by_hijri})" if entry.act_by_hijri else ""
         typer.echo(f"{when}{hijri}  [{entry.status}]  {entry.title}")
     if ics is not None:
-        ics.write_text("".join(e.to_ics() for e in entries), encoding="utf-8")
+        ics.write_text(to_calendar(entries), encoding="utf-8")
 
 
 @app.command()

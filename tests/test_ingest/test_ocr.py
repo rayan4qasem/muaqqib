@@ -86,6 +86,28 @@ def test_tesseract_reports_failure(monkeypatch: pytest.MonkeyPatch) -> None:
         TesseractOcr().transcribe(load_bytes(PNG, "scan.png"))
 
 
+@pytest.mark.parametrize(
+    ("error", "match"),
+    [
+        (subprocess.CalledProcessError(1, ["pdftoppm"], b"", b"Syntax Error"), "Syntax Error"),
+        (subprocess.TimeoutExpired(["pdftoppm"], 120), "timed out"),
+    ],
+)
+def test_unreadable_pdf_is_an_ocr_error(
+    monkeypatch: pytest.MonkeyPatch, error: subprocess.SubprocessError, match: str
+) -> None:
+    monkeypatch.setattr("muaqqib.ingest.ocr.shutil.which", lambda name: f"/usr/bin/{name}")
+
+    def fail(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        raise error
+
+    monkeypatch.setattr("muaqqib.ingest.ocr.subprocess.run", fail)
+    with pytest.raises(OcrError, match=match):
+        TesseractOcr().transcribe(load_bytes(b"%PDF-1.7\n", "broken.pdf"))
+    with pytest.raises(OcrError):
+        TesseractOcr().transcribe(load_bytes(PNG, "scan.png"))
+
+
 needs_tesseract = pytest.mark.skipif(
     shutil.which("tesseract") is None or shutil.which("pdftoppm") is None,
     reason="tesseract and pdftoppm are not installed",

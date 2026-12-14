@@ -120,12 +120,16 @@ class TesseractOcr:
         if executable is None:
             msg = f"{self.binary} is not installed"
             raise OcrError(msg)
-        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
-            [executable, str(image), "stdout", "-l", self.languages, "--psm", "6"],
-            capture_output=True,
-            check=False,
-            timeout=_TESSERACT_TIMEOUT_S,
-        )
+        try:
+            completed = subprocess.run(  # noqa: S603 - fixed argv, no shell
+                [executable, str(image), "stdout", "-l", self.languages, "--psm", "6"],
+                capture_output=True,
+                check=False,
+                timeout=_TESSERACT_TIMEOUT_S,
+            )
+        except subprocess.SubprocessError as exc:
+            msg = f"tesseract did not finish: {exc}"
+            raise OcrError(msg) from exc
         if completed.returncode != 0:
             msg = f"tesseract failed: {completed.stderr.decode(errors='replace').strip()}"
             raise OcrError(msg)
@@ -138,12 +142,20 @@ class TesseractOcr:
         if executable is None:
             msg = "pdftoppm (poppler-utils) is needed to OCR PDFs with Tesseract"
             raise OcrError(msg)
-        subprocess.run(  # noqa: S603 - fixed argv, no shell
-            [executable, "-r", "300", "-png", str(pdf), str(out_dir / "page")],
-            capture_output=True,
-            check=True,
-            timeout=_TESSERACT_TIMEOUT_S,
-        )
+        try:
+            subprocess.run(  # noqa: S603 - fixed argv, no shell
+                [executable, "-r", "300", "-png", str(pdf), str(out_dir / "page")],
+                capture_output=True,
+                check=True,
+                timeout=_TESSERACT_TIMEOUT_S,
+            )
+        except subprocess.CalledProcessError as exc:
+            detail = exc.stderr.decode(errors="replace").strip() if exc.stderr else ""
+            msg = f"pdftoppm could not read the PDF: {detail or exc.returncode}"
+            raise OcrError(msg) from exc
+        except subprocess.TimeoutExpired as exc:
+            msg = f"pdftoppm timed out after {_TESSERACT_TIMEOUT_S}s"
+            raise OcrError(msg) from exc
         return sorted(out_dir.glob("page*.png"))
 
     def transcribe(self, document: LoadedDocument) -> OcrResult:

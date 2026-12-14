@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from muaqqib.api import create_app
 from muaqqib.config import Settings
+from muaqqib.llm import LLMError, LLMRequest
 from muaqqib.storage.db import Store
 from tests.fakes import LETTER, NATIONAL_ID, FakeClient, as_json, payload_dict, validated_letter
 
@@ -93,3 +94,15 @@ def test_default_app_uses_settings_store(settings: Settings) -> None:
     client = TestClient(create_app(settings))
     assert client.post("/process", json={"text": LETTER}).status_code == 200
     assert Store(settings.db_path).recent_runs()
+
+
+def test_model_failure_while_reading_a_scan_is_a_422(settings: Settings, store: Store) -> None:
+    def overloaded(_request: LLMRequest) -> str:
+        msg = "overloaded"
+        raise LLMError(msg)
+
+    client = TestClient(create_app(settings, store, client=FakeClient(responder=overloaded)))
+    scan = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 16).decode()
+    response = client.post("/extract", json={"content_base64": scan, "filename": "scan.png"})
+    assert response.status_code == 422
+    assert "overloaded" in response.json()["detail"]

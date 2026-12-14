@@ -53,7 +53,7 @@ from muaqqib.ingest.loader import (
     load_document,
 )
 from muaqqib.ingest.ocr import OcrError
-from muaqqib.llm import LLMClient
+from muaqqib.llm import LLMClient, LLMError
 from muaqqib.schemas.decision import ReplyKind, ToolName
 from muaqqib.schemas.document import ExtractedDocument
 from muaqqib.storage.db import Store
@@ -172,7 +172,7 @@ def create_server(  # noqa: PLR0915 - one nested function per MCP tool
             run = extract_loaded(
                 _load(path, text), agent.extractor, agent.ocr, agent.gate.threshold
             )
-        except (ExtractionError, OcrError) as exc:
+        except (ExtractionError, OcrError, LLMError) as exc:
             raise McpToolError(str(exc)) from exc
         return run.document
 

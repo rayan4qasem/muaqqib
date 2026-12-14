@@ -20,6 +20,7 @@ from muaqqib.llm import (
     AnthropicClient,
     BudgetedClient,
     LLMClient,
+    LLMError,
     RecordingClient,
     TokenBudget,
 )
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         run = extract_file(args.path, extractor, ocr, settings.review_threshold)
-    except (ExtractionError, OcrError, UnsupportedDocumentError, OSError) as exc:
+    except (ExtractionError, OcrError, LLMError, UnsupportedDocumentError, OSError) as exc:
         sys.stderr.write(f"error: {exc}\n")
         return 1
     sys.stdout.write(run.document.model_dump_json(indent=2) + "\n")

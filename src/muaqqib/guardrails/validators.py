@@ -28,6 +28,7 @@ from muaqqib.arabic.dates import (
     Calendar,
     DateResolution,
     HijriDate,
+    HijriRangeError,
     add_days,
     parse_gregorian,
     parse_hijri,
@@ -126,6 +127,20 @@ class _Collector:
 # --- Dates --------------------------------------------------------------------
 
 
+def _hijri_text(gregorian: date, where: str, out: _Collector) -> str | None:
+    """The Hijri form of a Gregorian date, or None outside the Umm al-Qura table."""
+    try:
+        return str(to_hijri(gregorian))
+    except HijriRangeError:
+        out.add(
+            "hijri_out_of_range",
+            where,
+            f"{gregorian} is outside the Umm al-Qura table; kept without a Hijri form",
+            Severity.WARNING,
+        )
+        return None
+
+
 def _resolve_date(
     mention: DateMention, where: str, source_text: str | None, out: _Collector
 ) -> ResolvedDate | None:
@@ -163,8 +178,8 @@ def _resolve_date(
         else:
             gregorian = date(year, month, day)
             resolution = DateResolution.exact(gregorian)
-            hijri_text = str(to_hijri(gregorian))
-    except ValueError as exc:  # includes HijriRangeError
+            hijri_text = _hijri_text(gregorian, where, out)
+    except (ValueError, OverflowError) as exc:  # ValueError includes HijriRangeError
         out.add(
             "date_invalid", where, f"{mention.text!r} is not a valid date: {exc}", Severity.ERROR
         )

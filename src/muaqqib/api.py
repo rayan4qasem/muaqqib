@@ -28,7 +28,7 @@ from muaqqib.extraction.base import ExtractionError
 from muaqqib.extraction.pipeline import extract_loaded
 from muaqqib.ingest.loader import LoadedDocument, UnsupportedDocumentError, load_bytes
 from muaqqib.ingest.ocr import OcrError
-from muaqqib.llm import LLMClient
+from muaqqib.llm import LLMClient, LLMError
 from muaqqib.schemas.decision import ToolName
 from muaqqib.schemas.document import ExtractedDocument
 from muaqqib.storage.db import RunSummary, Store
@@ -141,7 +141,7 @@ def create_app(
             return extract_loaded(
                 body.load(), deps.extractor, deps.ocr, deps.gate.threshold
             ).document
-        except (ExtractionError, OcrError) as exc:
+        except (ExtractionError, OcrError, LLMError) as exc:
             raise HTTPException(422, str(exc)) from exc
 
     @app.get("/tools")

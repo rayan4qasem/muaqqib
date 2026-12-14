@@ -224,3 +224,38 @@ def test_model_confidence_is_clamped() -> None:
     doc = _validate(confidence=confidence)
     assert doc.confidence["document_type"] == 1.0
     assert doc.confidence["deadlines"] == 0.0
+
+
+def test_absurd_model_year_is_an_issue_not_a_crash() -> None:
+    dates = [
+        {
+            "text": "غير مقروء",
+            "calendar": "gregorian",
+            "year": 99_999_999_999,
+            "month": 1,
+            "day": 1,
+            "role": "other",
+        }
+    ]
+    doc = _validate(LETTER + "\nغير مقروء", dates=dates)
+    assert "date_invalid" in _codes(doc)
+    assert doc.dates == []
+
+
+def test_gregorian_date_outside_the_umm_al_qura_table_is_kept() -> None:
+    dates = [
+        {
+            "text": "1915-03-01",
+            "calendar": "gregorian",
+            "year": 1915,
+            "month": 3,
+            "day": 1,
+            "role": "other",
+        }
+    ]
+    doc = _validate(LETTER + "\nبموجب نظام صادر في 1915-03-01", dates=dates)
+    old = [d for d in doc.dates if d.text == "1915-03-01"]
+    assert len(old) == 1
+    assert old[0].hijri is None
+    assert "hijri_out_of_range" in _codes(doc)
+    assert "date_invalid" not in _codes(doc)
