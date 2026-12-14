@@ -8,6 +8,7 @@ from muaqqib.tools.create_deadline import (
     CreateDeadlineArgs,
     EntryStatus,
     create_deadline,
+    to_calendar,
 )
 from tests.fakes import validated_letter
 
@@ -92,5 +93,24 @@ def test_ics_export_is_rfc5545_shaped_and_escaped() -> None:
     assert "DTEND;VALUE=DATE:20251222" in lines
     assert "DTSTAMP:20251207T083000Z" in lines
     assert r"SUMMARY:مهلة: سداد الرسوم\; والغرامات\, فوراً" in lines
-    assert "TRIGGER;VALUE=DATE-TIME:20251218T090000" in lines
+    assert "TRIGGER:-P2DT15H" in lines  # 09:00 three days before the due day
     assert ics.endswith("END:VCALENDAR\r\n")
+
+
+def test_calendar_holds_every_deadline_once_with_distinct_uids() -> None:
+    entry = create_deadline(CreateDeadlineArgs(document=validated_letter()))
+    same_day = entry.model_copy(
+        update={"rule": "explicit due date", "source_text": "قبل ١٤٤٧/٠٧/٠١هـ"}
+    )
+    ics = to_calendar([entry, same_day], now=datetime(2025, 12, 7, 8, 30))
+    assert ics.count("BEGIN:VCALENDAR") == 1
+    assert ics.count("BEGIN:VEVENT") == 2
+    uids = [line for line in ics.split("\r\n") if line.startswith("UID:")]
+    assert len(set(uids)) == 2
+    assert to_calendar([entry], now=datetime(2025, 12, 7)) == entry.to_ics(datetime(2025, 12, 7))
+
+
+@pytest.mark.parametrize(("days", "trigger"), [(0, "PT9H"), (1, "-P0DT15H"), (7, "-P6DT15H")])
+def test_reminder_trigger_is_relative_to_the_due_day(days: int, trigger: str) -> None:
+    entry = create_deadline(CreateDeadlineArgs(document=validated_letter(), reminder_days=days))
+    assert f"TRIGGER:{trigger}" in entry.to_ics().split("\r\n")

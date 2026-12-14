@@ -8,6 +8,8 @@ the date is approximate or the agent was told it is not confident enough.
 
 from __future__ import annotations
 
+import hashlib
+from collections.abc import Iterable
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 from typing import Final
@@ -64,16 +66,17 @@ class DeadlineEntry(BaseModel):
         return self.act_by == self.latest
 
     def to_ics(self, now: datetime | None = None) -> str:
-        """Render as an iCalendar (RFC 5545) all-day event with a reminder."""
-        stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
-        uid = f"{self.document_id[:16]}-{self.act_by:%Y%m%d}@muaqqib"
+        """Render as a one-event iCalendar (RFC 5545) file; see :func:`to_calendar`."""
+        return to_calendar([self], now)
+
+    def vevent(self, stamp: str) -> list[str]:
+        """The VEVENT lines of this entry, stamped with ``stamp`` (UTC, basic format)."""
+        rule = hashlib.sha256(f"{self.rule}|{self.source_text}".encode()).hexdigest()[:8]
+        uid = f"{self.document_id[:16]}-{self.act_by:%Y%m%d}-{rule}@muaqqib"
         description = f"{self.source_text} ({self.rule}; {self.status})"
         if not self.is_exact:
             description += f" — may fall as late as {self.latest.isoformat()}"
-        lines = [
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//muaqqib//deadline//AR",
+        return [
             "BEGIN:VEVENT",
             f"UID:{uid}",
             f"DTSTAMP:{stamp}",
@@ -83,13 +86,30 @@ class DeadlineEntry(BaseModel):
             f"DESCRIPTION:{_ics_escape(description)}",
             "BEGIN:VALARM",
             "ACTION:DISPLAY",
-            f"TRIGGER;VALUE=DATE-TIME:{self.remind_on:%Y%m%d}T090000",
+            f"TRIGGER:{_reminder_trigger((self.act_by - self.remind_on).days)}",
             f"DESCRIPTION:{_ics_escape(self.title)}",
             "END:VALARM",
             "END:VEVENT",
-            "END:VCALENDAR",
         ]
-        return "\r\n".join(lines) + "\r\n"
+
+
+def to_calendar(entries: Iterable[DeadlineEntry], now: datetime | None = None) -> str:
+    """Render deadlines as one iCalendar (RFC 5545) file of all-day events with reminders.
+
+    Each event's UID is stable for the same document, day and rule, so importing the
+    file again updates events instead of duplicating them.
+    """
+    stamp = (now or datetime.now(UTC)).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//muaqqib//deadline//AR"]
+    for entry in entries:
+        lines.extend(entry.vevent(stamp))
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
+
+
+def _reminder_trigger(days_before: int) -> str:
+    """A trigger relative to the all-day event's start: 09:00 ``days_before`` days earlier."""
+    return "PT9H" if days_before <= 0 else f"-P{days_before - 1}DT15H"
 
 
 def _ics_escape(text: str) -> str:

@@ -34,3 +34,11 @@ def test_runs_and_deadlines_survive_a_new_store_object(tmp_path: Path) -> None:
     assert NATIONAL_ID not in str(stored["trace"])  # the trace is redacted
     assert "١٠٩٣٨٤٧٢٦٥" not in str(stored["trace"])
     assert reopened.get_report("missing") is None
+
+
+def test_processing_a_letter_again_does_not_duplicate_its_deadline(tmp_path: Path) -> None:
+    store = Store(tmp_path / "muaqqib.sqlite3")
+    for _ in range(3):
+        process_text(LETTER, AgentDeps(extractor=RuleExtractor()), store, name="a.txt")
+    assert len(store.recent_runs()) == 3
+    assert [d.act_by.isoformat() for d in store.deadlines()] == ["2025-12-21"]

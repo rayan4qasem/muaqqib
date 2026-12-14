@@ -124,9 +124,15 @@ class Store:
         """Every stored deadline entry, soonest first; optionally only from a date on."""
         with self._connect() as db:
             rows = db.execute(
-                "SELECT result FROM tool_records WHERE tool = ?", (str(ToolName.CREATE_DEADLINE),)
+                "SELECT result FROM tool_records WHERE tool = ? ORDER BY id",
+                (str(ToolName.CREATE_DEADLINE),),
             ).fetchall()
-        entries = [DeadlineEntry.model_validate_json(row[0]) for row in rows]
+        # A document processed again yields the same deadlines; keep the latest of each.
+        latest = {
+            (e.document_id, e.rule, e.source_text, e.act_by): e
+            for e in (DeadlineEntry.model_validate_json(row[0]) for row in rows)
+        }
+        entries = list(latest.values())
         if upcoming_from is not None:
             entries = [e for e in entries if e.latest.isoformat() >= upcoming_from]
         return sorted(entries, key=lambda e: e.act_by)
