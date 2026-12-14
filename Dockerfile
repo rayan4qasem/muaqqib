@@ -30,5 +30,6 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 USER muaqqib
 
-# The CLI arrives in Phase 5; until then the image proves the package installs and imports.
-CMD ["python", "-c", "import muaqqib; print(f'muaqqib {muaqqib.__version__}')"]
+# The CLI arrives in Phase 5; until then the image proves the package installs, imports
+# and ships its versioned prompt files.
+CMD ["python", "-c", "import muaqqib; from muaqqib.agent.prompts import load_prompt; print(f'muaqqib {muaqqib.__version__}', load_prompt('extract').ref)"]

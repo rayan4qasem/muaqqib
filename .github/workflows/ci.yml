@@ -24,6 +24,12 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Install Tesseract (Arabic) and Poppler for the OCR baseline
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            tesseract-ocr tesseract-ocr-ara poppler-utils
+
       - name: Install Python and dependencies
         run: uv sync --locked
 

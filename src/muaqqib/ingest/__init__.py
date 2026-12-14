@@ -1,1 +1,1 @@
-"""ingest package (implemented in a later phase; see README section 10)."""
+"""Ingest: load PDFs, images and text, and transcribe scans."""
