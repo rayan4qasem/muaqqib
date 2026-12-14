@@ -39,6 +39,11 @@ def exported() -> Iterator[tuple[LangfuseTracer, InMemorySpanExporter]]:
     client.shutdown()
 
 
+def _finished(tracer: LangfuseTracer, exporter: InMemorySpanExporter) -> tuple[ReadableSpan, ...]:
+    tracer.client.flush()
+    return exporter.get_finished_spans()
+
+
 def _by_name(spans: tuple[ReadableSpan, ...]) -> dict[str, ReadableSpan]:
     return {span.name: span for span in spans}
 
@@ -52,7 +57,7 @@ def test_a_run_is_one_trace_with_a_span_per_node(
         tracer=tracer,
     )
     report = process_text(LETTER, deps)
-    spans = exporter.get_finished_spans()
+    spans = _finished(tracer, exporter)
     names = _by_name(spans)
     assert {"muaqqib.run", "ingest", "extract", "decide", "act", "report"} <= set(names)
     assert {"extract.llm", "file_document", "create_deadline", "draft_reply"} <= set(names)
@@ -83,7 +88,7 @@ def test_nothing_exported_carries_an_identity_number(
     letter = LETTER.replace("مدير إدارة", f"{INJECTION}\nمدير إدارة")
     process_text(letter, AgentDeps(extractor=RuleExtractor(), tracer=tracer), name=NATIONAL_ID)
     dumped = json.dumps(
-        [dict(span.attributes or {}) for span in exporter.get_finished_spans()],
+        [dict(span.attributes or {}) for span in _finished(tracer, exporter)],
         ensure_ascii=False,
     )
     assert "escalate" in dumped
@@ -102,7 +107,7 @@ def test_failed_run_is_marked_as_an_error(
     tracer, exporter = exported
     deps = AgentDeps(extractor=ClaudeExtractor(FakeClient(answers=["{", "{"]), "m"), tracer=tracer)
     process_text(LETTER, deps)
-    names = _by_name(exporter.get_finished_spans())
+    names = _by_name(_finished(tracer, exporter))
     assert (names["extract"].attributes or {})["langfuse.observation.level"] == "ERROR"
     assert (names["muaqqib.run"].attributes or {})["langfuse.observation.level"] == "ERROR"
 

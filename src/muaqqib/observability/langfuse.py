@@ -6,6 +6,9 @@ Langfuse trace: a root ``muaqqib.run`` observation, a span per graph node with i
 real timing, a generation under each node that called a model (model, tokens,
 cost, prompt version) and a tool observation per tool call.
 
+Spans are exported in the background and flushed when the process exits, so a run
+never waits on the Langfuse server.
+
 Nothing unredacted leaves the process. The decorator never sends a node's input or
 output state, which holds the letter itself; it sends only the node's
 :class:`~muaqqib.schemas.trace.StepTrace` and
@@ -98,7 +101,6 @@ class LangfuseTracer:
                 )
 
             yield finish
-        self.client.flush()
 
     def node(self, name: str, node: Node) -> Node:
         """Wrap a graph node so each call is a span carrying its step and tool records."""

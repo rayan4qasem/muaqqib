@@ -3,7 +3,7 @@ from pydantic import ValidationError
 
 from muaqqib.tools import ToolError
 from muaqqib.tools.escalate import EscalateArgs, Priority, escalate
-from tests.fakes import NATIONAL_ID, validated_letter
+from tests.fakes import LETTER, NATIONAL_ID, validated_letter
 
 
 def test_escalation_masks_identity_numbers_and_lists_withheld_actions() -> None:
@@ -43,7 +43,10 @@ def test_reasons_are_required() -> None:
 
 
 def test_a_failed_identifier_checksum_is_high_priority() -> None:
-    result = escalate(
-        EscalateArgs(document=validated_letter(), reasons=["identifier_checksum in identifiers"])
+    misread = "١٠٩٣٨٤٧٢٦٦"  # last digit misread
+    doc = validated_letter(
+        LETTER.replace("١٠٩٣٨٤٧٢٦٥", misread),
+        identifiers=[{"kind": "national_id", "value": misread}],
     )
+    result = escalate(EscalateArgs(document=doc, reasons=["identifier_checksum in identifiers"]))
     assert result.priority is Priority.HIGH

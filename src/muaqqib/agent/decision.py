@@ -46,7 +46,9 @@ def classify(doc: ExtractedDocument) -> Requirement:
     return Requirement.INFORMATIONAL
 
 
-def decide(doc: ExtractedDocument, gate: ConfidenceGate | None = None) -> AgentDecision:
+def decide(  # noqa: PLR0912 - one branch per rule, kept flat to read as the rules
+    doc: ExtractedDocument, gate: ConfidenceGate | None = None
+) -> AgentDecision:
     """Plan the tool calls for ``doc``. Pure: same document, same plan."""
     gate = gate or ConfidenceGate()
     rationale: list[str] = []
@@ -100,8 +102,8 @@ def decide(doc: ExtractedDocument, gate: ConfidenceGate | None = None) -> AgentD
             if confirm:
                 why = "approximate date" if not is_exact else "low deadline confidence"
                 rationale.append(f"deadline {deadline.act_by} needs confirmation ({why})")
-                # Validation already gave approximate dates a review reason of their own.
-                escalation.extend([f"confirm deadline {deadline.act_by} ({why})"] * is_exact)
+            if confirm and is_exact:  # validation already flags approximate dates for review
+                escalation.append(f"confirm deadline {deadline.act_by} (low deadline confidence)")
 
         if doc.required_documents or doc.required_actions:
             count = len(doc.required_documents) + len(doc.required_actions)

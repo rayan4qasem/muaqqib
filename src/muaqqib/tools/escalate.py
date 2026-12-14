@@ -12,16 +12,13 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from muaqqib.arabic.identifiers import Failure
 from muaqqib.guardrails.pii import redact
 from muaqqib.schemas.document import ExtractedDocument
 from muaqqib.tools import ToolError
 
-_URGENT_CUES: Final = (
-    "instructions aimed at an AI",
-    "identifier_checksum",
-    "bad_checksum",
-    "could not be dated",
-)
+# For reasons passed in by hand (MCP, API); the agent's own cases are read off the document.
+_URGENT_CUES: Final = ("instructions aimed at an AI", "bad_checksum", "could not be dated")
 
 
 class Priority(StrEnum):
@@ -56,7 +53,12 @@ class Escalation(BaseModel):
 
 
 def _priority(doc: ExtractedDocument, reasons: list[str]) -> Priority:
-    if doc.injection_suspected or any(c in r for r in reasons for c in _URGENT_CUES):
+    urgent = (
+        doc.injection_suspected
+        or any(i.failure is Failure.BAD_CHECKSUM for i in doc.identifiers)
+        or any(d.act_by is None for d in doc.deadlines)
+    )
+    if urgent or any(c in r for r in reasons for c in _URGENT_CUES):
         return Priority.HIGH
     return Priority.NORMAL
 
