@@ -70,7 +70,8 @@ def test_approximate_deadline_needs_confirmation() -> None:
     text = "التاريخ: ١٤٤٧/٠٦/٣٠هـ\nخلال خمسة عشر يوماً من تاريخه"
     decision = decide(validated_letter(source_text=text, dates=[issue]))
     assert decision.planned(ToolName.CREATE_DEADLINE)[0].needs_confirmation
-    assert any("approximate date" in r for r in decision.escalation_reasons)
+    reasons = [r for r in decision.escalation_reasons if "approximate" in r]
+    assert len(reasons) == 1, "an approximate deadline is reported once, not twice"
 
 
 def test_undatable_deadline_is_blocked_and_escalated() -> None:

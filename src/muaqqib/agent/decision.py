@@ -87,7 +87,8 @@ def decide(doc: ExtractedDocument, gate: ConfidenceGate | None = None) -> AgentD
                     )
                 )
                 continue
-            confirm = not deadline_trusted or not deadline.is_exact
+            is_exact = deadline.is_exact
+            confirm = not deadline_trusted or not is_exact
             actions.append(
                 PlannedAction(
                     tool=ToolName.CREATE_DEADLINE,
@@ -97,9 +98,10 @@ def decide(doc: ExtractedDocument, gate: ConfidenceGate | None = None) -> AgentD
                 )
             )
             if confirm:
-                why = "approximate date" if not deadline.is_exact else "low deadline confidence"
+                why = "approximate date" if not is_exact else "low deadline confidence"
                 rationale.append(f"deadline {deadline.act_by} needs confirmation ({why})")
-                escalation.append(f"confirm deadline {deadline.act_by} ({why})")
+                # Validation already gave approximate dates a review reason of their own.
+                escalation.extend([f"confirm deadline {deadline.act_by} ({why})"] * is_exact)
 
         if doc.required_documents or doc.required_actions:
             count = len(doc.required_documents) + len(doc.required_actions)

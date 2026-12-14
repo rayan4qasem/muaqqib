@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Final
 
 from pydantic import ValidationError
@@ -14,9 +15,12 @@ from muaqqib.schemas.document import ExtractionPayload, structured_output_schema
 MAX_RETRIES: Final = 1
 
 
+_WRAPPER_TAG: Final = re.compile(r"<\s*/?\s*document\b[^>]*>", re.IGNORECASE)
+
+
 def _document_turn(text: str) -> str:
-    # Angle brackets inside the document cannot close the wrapper early.
-    safe = text.replace("</document>", "&lt;/document&gt;")
+    # A tag inside the document cannot open or close the wrapper, in any spelling.
+    safe = _WRAPPER_TAG.sub(lambda m: m.group(0).replace("<", "&lt;").replace(">", "&gt;"), text)
     return f"<document>\n{safe}\n</document>\n\nExtract the fields from this document."
 
 

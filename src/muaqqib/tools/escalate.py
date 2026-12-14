@@ -16,7 +16,12 @@ from muaqqib.guardrails.pii import redact
 from muaqqib.schemas.document import ExtractedDocument
 from muaqqib.tools import ToolError
 
-_URGENT_CUES: Final = ("instructions aimed at an AI", "bad_checksum", "could not be dated")
+_URGENT_CUES: Final = (
+    "instructions aimed at an AI",
+    "identifier_checksum",
+    "bad_checksum",
+    "could not be dated",
+)
 
 
 class Priority(StrEnum):

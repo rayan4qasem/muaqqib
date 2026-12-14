@@ -40,3 +40,10 @@ def test_reasons_are_required() -> None:
         EscalateArgs(document=validated_letter(), reasons=[])
     with pytest.raises(ToolError, match="non-empty reason"):
         escalate(EscalateArgs(document=validated_letter(), reasons=["  "]))
+
+
+def test_a_failed_identifier_checksum_is_high_priority() -> None:
+    result = escalate(
+        EscalateArgs(document=validated_letter(), reasons=["identifier_checksum in identifiers"])
+    )
+    assert result.priority is Priority.HIGH
