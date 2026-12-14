@@ -98,7 +98,8 @@ def test_tesseract_reads_a_rendered_scan() -> None:
     engine = TesseractOcr()
     result = engine.transcribe(load_bytes(sample.read_bytes(), sample.name))
     assert engine.name == "tesseract-ara+eng"
-    assert "الموضوع" in result.text
+    assert "الإدارة العامة للتراخيص التجارية" in result.text
+    assert "\u200f" not in result.text  # bidi marks stripped
     assert result.usage.total_tokens == 0
 
 
@@ -106,4 +107,4 @@ def test_tesseract_reads_a_rendered_scan() -> None:
 def test_tesseract_reads_pdf_pages() -> None:
     sample = Path(__file__).parents[2] / "examples" / "sample_letter.pdf"
     result = TesseractOcr().transcribe(load_bytes(sample.read_bytes(), sample.name))
-    assert "الموضوع" in result.text
+    assert "التراخيص" in result.text

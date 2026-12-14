@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Final, Protocol
 
 from muaqqib.agent.prompts import Prompt, load_prompt
+from muaqqib.arabic.bidi import strip_bidi_controls
 from muaqqib.ingest.loader import LoadedDocument, SourceKind
 from muaqqib.llm import LLMClient, LLMRequest, Usage, image_block, pdf_block, text_block
 
@@ -128,7 +129,9 @@ class TesseractOcr:
         if completed.returncode != 0:
             msg = f"tesseract failed: {completed.stderr.decode(errors='replace').strip()}"
             raise OcrError(msg)
-        return completed.stdout.decode("utf-8", errors="replace")
+        # Tesseract sprinkles LRM/RLM marks around mixed-direction runs; they are
+        # rendering hints, not content, and would break matching downstream.
+        return strip_bidi_controls(completed.stdout.decode("utf-8", errors="replace"))
 
     def _pdf_pages(self, pdf: Path, out_dir: Path) -> list[Path]:
         executable = shutil.which("pdftoppm")
