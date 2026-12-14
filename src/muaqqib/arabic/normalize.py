@@ -19,6 +19,7 @@ from enum import StrEnum
 from typing import Final
 
 from muaqqib.arabic._types import Span
+from muaqqib.arabic.bidi import BIDI_CONTROLS
 
 # --- Character tables ---------------------------------------------------------
 
@@ -94,6 +95,7 @@ class NormalizationOptions:
     """Which transformations :func:`normalize` applies. Defaults suit matching."""
 
     fold_presentation_forms: bool = True
+    strip_bidi_controls: bool = True
     strip_diacritics: bool = True
     strip_tatweel: bool = True
     unify_alef: bool = True
@@ -113,7 +115,7 @@ DISPLAY_SAFE: Final = NormalizationOptions(
     unify_teh_marbuta=False,
     unify_alef_maksura=False,
 )
-"""Only changes that never alter meaning: encoding clean-up, tatweel and digits."""
+"""Only changes that never alter meaning: encoding clean-up, bidi marks, tatweel, digits."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,6 +241,8 @@ def normalize(text: str, options: NormalizationOptions = MATCHING) -> Normalized
     pairs = _compose(text)
     if options.fold_presentation_forms:
         pairs = _fold_presentation_forms(pairs)
+    if options.strip_bidi_controls:
+        pairs = [(c, s) for c, s in pairs if c not in BIDI_CONTROLS]
     if options.strip_diacritics:
         pairs = [(c, s) for c, s in pairs if not is_diacritic(c)]
     if options.strip_tatweel:

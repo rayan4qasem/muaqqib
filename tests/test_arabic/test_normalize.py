@@ -210,6 +210,7 @@ def test_empty_and_latin_text_pass_through() -> None:
 def test_every_option_off_only_composes() -> None:
     off = NormalizationOptions(
         fold_presentation_forms=False,
+        strip_bidi_controls=False,
         strip_diacritics=False,
         strip_tatweel=False,
         unify_alef=False,
@@ -218,5 +219,12 @@ def test_every_option_off_only_composes() -> None:
         unify_persian_letters=False,
         digits=DigitMode.KEEP,
     )
-    text = "إلى شرکة الســلام رقم ١٢"
+    text = "إلى شرکة الســلام رقم\u200f ١٢"
     assert normalize(text, off).normalized == text
+
+
+def test_bidi_marks_from_copy_paste_do_not_break_matching() -> None:
+    text = "رقم\u200f ٤٥٦\u200e"
+    assert normalize_for_matching(text) == "رقم 456"
+    # Removed characters after a match (here a trailing LRM) belong to its span.
+    assert [s.slice(text) for s in find_all(text, "رقم 456")] == [text]

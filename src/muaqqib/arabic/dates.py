@@ -29,6 +29,7 @@ from typing import Final
 
 from hijridate import Gregorian, Hijri
 
+from muaqqib.arabic.bidi import strip_bidi_controls
 from muaqqib.arabic.normalize import strip_tatweel, to_western_digits
 
 HIJRI_MIN_YEAR: Final = 1343
@@ -258,7 +259,6 @@ _SEP = r"\s*[/\-.]\s*"
 _HIJRI_YMD: Final = re.compile(rf"^(\d{{4}}){_SEP}(\d{{1,2}}){_SEP}(\d{{1,2}})$")
 _HIJRI_DMY: Final = re.compile(rf"^(\d{{1,2}}){_SEP}(\d{{1,2}}){_SEP}(\d{{4}})$")
 _HIJRI_SUFFIX: Final = re.compile(r"\s*ه\s*\.?$")  # هـ once tatweel is stripped
-_INVISIBLES: Final = dict.fromkeys(map(ord, "\u200e\u200f\u061c\u200b\u2066\u2067\u2068\u2069"))
 
 
 def parse_hijri(text: str) -> HijriDate:
@@ -274,7 +274,7 @@ def parse_hijri(text: str) -> HijriDate:
         >>> parse_hijri("١٤٤٧/٠٦/١٥هـ")
         HijriDate(year=1447, month=6, day=15)
     """
-    cleaned = strip_tatweel(to_western_digits(text.translate(_INVISIBLES))).strip()
+    cleaned = strip_tatweel(to_western_digits(strip_bidi_controls(text))).strip()
     cleaned = _HIJRI_SUFFIX.sub("", cleaned)
     if match := _HIJRI_YMD.match(cleaned):
         year, month, day = (int(g) for g in match.groups())
