@@ -1,0 +1,31 @@
+# Mu'aqqib's REST API with a persistent volume for runs and deadlines.
+#
+#   MUAQQIB_API_TOKEN=$(python -c "import secrets; print(secrets.token_urlsafe(32))") \
+#     docker compose up --build
+#   curl -H "Authorization: Bearer $MUAQQIB_API_TOKEN" localhost:8000/runs
+#
+# Tracing: run Langfuse with its own compose file
+# (https://github.com/langfuse/langfuse/blob/main/docker-compose.yml, UI on port 3000),
+# create a project there, and put its keys in .env as LANGFUSE_PUBLIC_KEY and
+# LANGFUSE_SECRET_KEY. Inside this container Langfuse on the host is reached at
+# http://host.docker.internal:3000, which is the default below.
+
+services:
+  muaqqib:
+    build: .
+    command: ["api", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      MUAQQIB_API_TOKEN: ${MUAQQIB_API_TOKEN:?set MUAQQIB_API_TOKEN to protect the stored runs}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_HOST: ${LANGFUSE_HOST:-http://host.docker.internal:3000}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - muaqqib-data:/app/data
+
+volumes:
+  muaqqib-data:

@@ -20,6 +20,7 @@ from muaqqib.guardrails.confidence import ConfidenceGate, overall
 from muaqqib.guardrails.validators import validate_payload
 from muaqqib.ingest.ocr import OcrEngine, OcrError, read_text
 from muaqqib.llm import BudgetExceededError, LLMError
+from muaqqib.observability.langfuse import LangfuseTracer
 from muaqqib.observability.tracing import build_trace, llm_step, local_step, tool_trace
 from muaqqib.schemas.decision import AgentDecision, PlannedAction, ReplyKind, ToolName
 from muaqqib.schemas.document import ExtractedDocument, SourceInfo
@@ -41,6 +42,8 @@ class AgentDeps:
     gate: ConfidenceGate = field(default_factory=ConfidenceGate)
     signatory: str | None = None
     """Name and title to sign drafted replies with; a placeholder if None."""
+    tracer: LangfuseTracer | None = None
+    """Exports each run to Langfuse when configured; None means tracing is off."""
 
 
 def _budget_hit(exc: BaseException) -> bool:

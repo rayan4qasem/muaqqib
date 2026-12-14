@@ -12,11 +12,11 @@ WORKDIR /app
 
 # Dependencies first so they cache independently of source changes.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev --no-install-project
+RUN uv sync --locked --no-dev --extra langfuse --no-install-project
 
 COPY README.md LICENSE ./
 COPY src ./src
-RUN uv sync --locked --no-dev
+RUN uv sync --locked --no-dev --extra langfuse
 
 # ---- runtime: no uv, no build tooling, non-root ----
 FROM python:3.12-slim AS runtime

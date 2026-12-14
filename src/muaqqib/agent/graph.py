@@ -28,6 +28,7 @@ from muaqqib.guardrails.confidence import ConfidenceGate
 from muaqqib.ingest.loader import LoadedDocument, load_bytes, load_document
 from muaqqib.ingest.ocr import ClaudeVisionOcr, OcrEngine, TesseractOcr
 from muaqqib.llm import AnthropicClient, BudgetedClient, LLMClient, TokenBudget
+from muaqqib.observability.langfuse import make_tracer
 from muaqqib.storage.db import Store
 from muaqqib.tools.registry import ToolOutcome
 
@@ -45,11 +46,14 @@ def build_graph(deps: AgentDeps) -> Any:
     """Compile the agent graph for ``deps``."""
     nodes = AgentNodes(deps)
     graph = StateGraph(AgentState)
-    graph.add_node("ingest", nodes.ingest)
-    graph.add_node("extract", nodes.extract)
-    graph.add_node("decide", nodes.decide)
-    graph.add_node("act", nodes.act)
-    graph.add_node("report", nodes.report)
+    for name, node in (
+        ("ingest", nodes.ingest),
+        ("extract", nodes.extract),
+        ("decide", nodes.decide),
+        ("act", nodes.act),
+        ("report", nodes.report),
+    ):
+        graph.add_node(name, deps.tracer.node(name, node) if deps.tracer else node)
     graph.add_edge(START, "ingest")
     graph.add_conditional_edges("ingest", _continue_or_report("extract"), ["extract", "report"])
     graph.add_conditional_edges("extract", _continue_or_report("decide"), ["decide", "report"])
@@ -68,7 +72,13 @@ def run_agent(source: LoadedDocument, deps: AgentDeps, store: Store | None = Non
         "steps": [],
         "tool_calls": [],
     }
-    final = build_graph(deps).invoke(state)
+    graph = build_graph(deps)
+    if deps.tracer is None:
+        final = graph.invoke(state)
+    else:
+        with deps.tracer.run(state["run_id"], source.name) as finish:
+            final = graph.invoke(state)
+            finish(final["report"])
     report: AgentReport = final["report"]
     if store is not None:
         outcomes: list[ToolOutcome] = final.get("outcomes", [])
@@ -143,4 +153,5 @@ def make_deps(
         ocr=engine,
         gate=ConfidenceGate(settings.review_threshold),
         signatory=signatory,
+        tracer=make_tracer(settings),
     )

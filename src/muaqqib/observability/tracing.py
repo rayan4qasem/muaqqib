@@ -5,8 +5,8 @@ also returns one :class:`~muaqqib.schemas.trace.ToolCallTrace` per tool call. Th
 module turns those into a :class:`~muaqqib.schemas.trace.RunTrace` with totals.
 Everything that goes into a trace passes through PII redaction first.
 
-Langfuse export (one decorator per node) is Phase 6; the trace shape here is what
-it will receive.
+The same records are what :mod:`muaqqib.observability.langfuse` exports, one
+decorator per node, when Langfuse is configured.
 """
 
 from __future__ import annotations
