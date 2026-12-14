@@ -66,11 +66,12 @@ init_typed = true
 warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "src"]
 addopts = [
     "--strict-markers",
     "--strict-config",
     "-ra",
+    "--doctest-modules",
     "--cov=muaqqib",
     "--cov-report=term-missing",
 ]
