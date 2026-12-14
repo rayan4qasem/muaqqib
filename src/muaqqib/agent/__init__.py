@@ -1,1 +1,1 @@
-"""agent package (implemented in a later phase; see README section 10)."""
+"""The agent: prompts now; the LangGraph state machine arrives in Phase 4."""

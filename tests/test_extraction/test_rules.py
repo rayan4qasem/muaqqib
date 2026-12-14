@@ -1,0 +1,93 @@
+from datetime import date
+
+from muaqqib.extraction.pipeline import extract_loaded
+from muaqqib.extraction.rules import RuleExtractor
+from muaqqib.ingest.loader import load_bytes
+from muaqqib.schemas.document import DateRole, DeadlineBasis, DocumentType
+from tests.fakes import IQAMA, LETTER, NATIONAL_ID
+
+
+def test_rules_extract_a_standard_letter() -> None:
+    output = RuleExtractor().extract(LETTER)
+    payload = output.payload
+    assert output.calls == 0
+    assert output.usage.total_tokens == 0
+    assert payload.document_type is DocumentType.OFFICIAL_REQUEST
+    assert payload.issuing_body == "الإدارة العامة للتراخيص التجارية"
+    assert payload.reference_number == "ت/٤٧/١٢٥٨"
+    assert payload.related_reference == "REF-2024/117"
+    assert payload.subject == "استكمال متطلبات طلب تجديد الترخيص"
+    assert payload.recipient == "مدير مؤسسة النخبة للخدمات اللوجستية"
+    roles = [d.role for d in payload.dates]
+    assert roles == [DateRole.ISSUE, DateRole.ISSUE, DateRole.REFERENCE]
+    (deadline,) = payload.deadlines
+    assert deadline.days == 15
+    assert deadline.counts_from is DeadlineBasis.ISSUE_DATE
+    kinds = sorted(str(i.kind) for i in payload.identifiers)
+    assert kinds == ["commercial_registration", "iban", "national_id", "vat"]
+    assert len(payload.required_documents) == 3
+
+
+def test_rules_full_pipeline_dates_the_deadline() -> None:
+    run = extract_loaded(load_bytes(LETTER.encode(), "letter.txt"), RuleExtractor())
+    assert run.document.deadlines[0].act_by == date(2025, 12, 21)
+    assert run.ocr is None
+    assert run.input_tokens == run.output_tokens == 0
+
+
+def test_mixed_numerals_weeks_and_receipt_basis() -> None:
+    text = (
+        "الرقم: 1447/ق/88\n"
+        "التاريخ: 15/6/1447 هـ\n"
+        "الموضوع: إخطار بمخالفة\n"
+        f"نحيطكم علماً بتسجيل مخالفة على المقيم رقم الإقامة {IQAMA} وصاحب العمل "
+        f"رقم الهوية ١٠٩٣٨٤٧٢٦٥، وعليكم سداد الغرامة خلال أسبوعين من تاريخ إبلاغكم بهذا الإخطار."
+    )
+    payload = RuleExtractor().extract(text).payload
+    assert payload.document_type is DocumentType.NOTIFICATION
+    assert payload.reference_number == "1447/ق/88"
+    (issue,) = payload.dates
+    assert (issue.year, issue.month, issue.day) == (1447, 6, 15)
+    (deadline,) = payload.deadlines
+    assert deadline.days == 14
+    assert deadline.counts_from is DeadlineBasis.RECEIPT
+    values = {i.value: i.kind for i in payload.identifiers}
+    assert values[IQAMA] == "iqama"
+    assert values["١٠٩٣٨٤٧٢٦٥"] == "national_id"
+    assert NATIONAL_ID not in values  # verbatim, not normalized
+    assert payload.required_actions
+
+
+def test_explicit_due_date_and_forms() -> None:
+    text = (
+        "نموذج طلب إصدار شهادة\n"
+        "الاسم: سارة أحمد العتيبي\n"
+        "رقم الهوية الوطنية: ١٠٩٣٨٤٧٢٦٥\n"
+        "يرجى إعادة النموذج في موعد أقصاه ١٤٤٧/٠٧/٠١هـ\n"
+        "تاريخ الطلب: 2025-12-06\n"
+    )
+    payload = RuleExtractor().extract(text).payload
+    assert payload.document_type is DocumentType.FORM
+    assert payload.reference_number is None
+    assert payload.confidence.reference_number == 0.5
+    deadline_dates = [d for d in payload.dates if d.role is DateRole.DEADLINE]
+    assert len(deadline_dates) == 1
+    assert payload.deadlines[-1].due_date == deadline_dates[0]
+    gregorian = [d for d in payload.dates if d.calendar == "gregorian"]
+    assert (gregorian[0].year, gregorian[0].month, gregorian[0].day) == (2025, 12, 6)
+
+
+def test_unknown_number_words_and_english_and_fallback_type() -> None:
+    text = "Dear Sir,\nPlease find attached. خلال بضعة أيام سنرد عليكم."
+    payload = RuleExtractor().extract(text).payload
+    assert payload.deadlines[0].days is None
+    assert payload.language == "mixed"
+    assert payload.document_type is DocumentType.CORRESPONDENCE
+    assert RuleExtractor().extract("Thank you for your letter.").payload.language == "en"
+
+
+def test_cr_by_context_and_long_letterhead() -> None:
+    text = "\n".join(["أ", "ب", "ج", "د", "هـ", "الرقم: 1"]) + "\nسجل تجاري ٤٠٣٠١٢٣٤٥٦"
+    payload = RuleExtractor().extract(text).payload
+    assert payload.issuing_body is None
+    assert payload.identifiers[0].kind == "commercial_registration"
