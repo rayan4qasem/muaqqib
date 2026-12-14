@@ -8,15 +8,21 @@ r"""The REST API (README Phase 5). Interactive docs are served at ``/docs``.
 
 Documents are sent as JSON: ``text`` for a letter as text, or ``content_base64``
 with a ``filename`` for a PDF or image. Every endpoint only reads or drafts.
+
+Stored runs hold the letters themselves, identity numbers included, so when
+``MUAQQIB_API_TOKEN`` is set every endpoint except ``/health`` requires
+``Authorization: Bearer <token>``. ``muaqqib api`` refuses to listen beyond
+localhost without one.
 """
 
 import base64
 import binascii
+import secrets
 from datetime import date
 from functools import cache
 from typing import Annotated, Any, Self
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from muaqqib import __version__
@@ -90,15 +96,26 @@ def create_app(
     client: LLMClient | None = None,
 ) -> FastAPI:
     """Build the app. Tests pass their own settings, store and fake client."""
+
+    def get_config() -> Settings:
+        return settings or get_settings()
+
+    def require_token(authorization: Annotated[str | None, Header()] = None) -> None:
+        token = get_config().api_token
+        if token is None:
+            return
+        scheme, _, given = (authorization or "").partition(" ")
+        expected = token.get_secret_value()
+        if scheme.lower() != "bearer" or not secrets.compare_digest(given, expected):
+            raise HTTPException(401, "missing or wrong bearer token")
+
+    protected = [Depends(require_token)]
     app = FastAPI(
         title="Mu'aqqib",
         version=__version__,
         description="Reads Arabic administrative documents, decides what they require, "
         "and files, schedules, lists, drafts or escalates. Nothing is sent anywhere.",
     )
-
-    def get_config() -> Settings:
-        return settings or get_settings()
 
     @cache
     def _store_for(path: str) -> Store:
@@ -128,12 +145,12 @@ def create_app(
             model_available=client is not None or config.anthropic_api_key is not None,
         )
 
-    @app.post("/process")
+    @app.post("/process", dependencies=protected)
     def process(body: DocumentIn, run_store: RunStore) -> AgentReport:
         """Run the full agent and store the run."""
         return run_agent(body.load(), deps_for(body), run_store)
 
-    @app.post("/extract")
+    @app.post("/extract", dependencies=protected)
     def extract(body: DocumentIn) -> ExtractedDocument:
         """Extract and validate fields only."""
         deps = deps_for(body)
@@ -144,7 +161,7 @@ def create_app(
         except (ExtractionError, OcrError, LLMError) as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    @app.get("/tools")
+    @app.get("/tools", dependencies=protected)
     def list_tools() -> list[dict[str, Any]]:
         """The five tools with their argument JSON schemas."""
         return [
@@ -156,7 +173,7 @@ def create_app(
             for spec in REGISTRY.values()
         ]
 
-    @app.post("/tools/{name}")
+    @app.post("/tools/{name}", dependencies=protected)
     def run_tool(name: ToolName, args: dict[str, Any]) -> dict[str, Any]:
         """Call one tool with JSON arguments (see ``GET /tools`` for each schema)."""
         outcome = call_tool(name, args)
@@ -166,7 +183,7 @@ def create_app(
         result: dict[str, Any] = outcome.result.model_dump(mode="json")
         return result
 
-    @app.get("/deadlines")
+    @app.get("/deadlines", dependencies=protected)
     def deadlines(
         run_store: RunStore, upcoming_from: Annotated[date | None, Query()] = None
     ) -> list[DeadlineEntry]:
@@ -175,7 +192,7 @@ def create_app(
             upcoming_from=upcoming_from.isoformat() if upcoming_from else None
         )
 
-    @app.get("/runs")
+    @app.get("/runs", dependencies=protected)
     def runs(
         run_store: RunStore, limit: Annotated[int, Query(ge=1, le=500)] = 20
     ) -> list[dict[str, str | None]]:
@@ -191,7 +208,7 @@ def create_app(
             for s in summaries
         ]
 
-    @app.get("/runs/{run_id}")
+    @app.get("/runs/{run_id}", dependencies=protected)
     def get_run(run_id: str, run_store: RunStore) -> dict[str, Any]:
         """A stored run report."""
         report = run_store.get_report(run_id)

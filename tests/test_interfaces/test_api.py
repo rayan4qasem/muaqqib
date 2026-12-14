@@ -2,6 +2,7 @@ import base64
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from muaqqib.api import create_app
 from muaqqib.config import Settings
@@ -106,3 +107,18 @@ def test_model_failure_while_reading_a_scan_is_a_422(settings: Settings, store: 
     response = client.post("/extract", json={"content_base64": scan, "filename": "scan.png"})
     assert response.status_code == 422
     assert "overloaded" in response.json()["detail"]
+
+
+def test_token_protects_everything_but_health(settings: Settings, store: Store) -> None:
+    locked = settings.model_copy(update={"api_token": SecretStr("s3cret-token")})
+    client = TestClient(create_app(locked, store))
+    assert client.get("/health").status_code == 200
+    for method, path in [("get", "/runs"), ("get", "/deadlines"), ("get", "/tools")]:
+        assert getattr(client, method)(path).status_code == 401
+    assert client.post("/process", json={"text": LETTER}).status_code == 401
+    wrong = {"Authorization": "Bearer wrong"}
+    assert client.get("/runs", headers=wrong).status_code == 401
+    assert client.get("/runs", headers={"Authorization": "Basic s3cret-token"}).status_code == 401
+    good = {"Authorization": "Bearer s3cret-token"}
+    assert client.post("/process", json={"text": LETTER}, headers=good).status_code == 200
+    assert len(client.get("/runs", headers=good).json()) == 1

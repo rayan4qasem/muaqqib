@@ -54,8 +54,28 @@ jobs:
       - name: Build image
         run: docker build -t muaqqib:ci .
 
-      - name: Smoke test
-        run: docker run --rm muaqqib:ci
+      - name: Smoke test the CLI on the sample letter (text, PDF via Tesseract)
+        run: |
+          docker run --rm muaqqib:ci --help
+          docker run --rm muaqqib:ci process examples/sample_letter.txt --rules | tee out.txt
+          grep -q "create_deadline: deadline 2025-12-21" out.txt
+          docker run --rm muaqqib:ci process examples/sample_letter.pdf --rules
+
+      - name: Smoke test the MCP server over stdio
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            | timeout 30 docker run --rm -i muaqqib:ci mcp | tee mcp.txt
+          grep -q '"serverInfo"' mcp.txt
+
+      - name: Smoke test the API (token required beyond localhost)
+        run: |
+          if docker run --rm muaqqib:ci api --host 0.0.0.0; then exit 1; fi
+          docker run -d --name api -p 8000:8000 -e MUAQQIB_API_TOKEN=ci-token \
+            muaqqib:ci api --host 0.0.0.0
+          for _ in $(seq 20); do curl -sf localhost:8000/health && break; sleep 1; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8000/runs)" = 401
+          curl -sf -H 'Authorization: Bearer ci-token' localhost:8000/runs
+          docker rm -f api
 
   eval:
     name: Evaluation regression gate

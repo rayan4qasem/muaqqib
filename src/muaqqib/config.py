@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
@@ -33,6 +33,14 @@ class Settings(BaseSettings):
     db_path: Path = Path("data/muaqqib.sqlite3")
     max_tokens_per_run: int = Field(default=200_000, gt=0)
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
+    api_token: SecretStr | None = None
+    """Bearer token the REST API requires on every endpoint but /health, when set."""
+
+    @field_validator("anthropic_api_key", "api_token", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # `cp .env.example .env` leaves `ANTHROPIC_API_KEY=`: that means no key.
+        return None if isinstance(value, str) and not value.strip() else value
 
 
 @lru_cache(maxsize=1)

@@ -57,3 +57,16 @@ def test_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_get_settings_is_cached() -> None:
     assert get_settings() is get_settings()
+
+
+def test_blank_secrets_from_the_example_env_file_mean_unset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("MUAQQIB_API_TOKEN", raising=False)
+    example = Path(__file__).resolve().parents[1] / ".env.example"
+    env = tmp_path / ".env"
+    env.write_text(example.read_text("utf-8") + "\nMUAQQIB_API_TOKEN=   \n", "utf-8")
+    settings = Settings(_env_file=env)
+    assert settings.anthropic_api_key is None
+    assert settings.api_token is None

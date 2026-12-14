@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import sys
 from datetime import date
@@ -23,7 +24,7 @@ import typer
 
 from muaqqib.agent.graph import MissingApiKeyError, make_deps, process_file
 from muaqqib.agent.state import AgentReport
-from muaqqib.config import get_settings
+from muaqqib.config import Settings, get_settings
 from muaqqib.extraction.base import ExtractionError
 from muaqqib.extraction.pipeline import extract_file
 from muaqqib.ingest.loader import UnsupportedDocumentError
@@ -200,6 +201,23 @@ def mcp() -> None:  # pragma: no cover - blocks on stdio; tested through a real 
     main()
 
 
+def exposure_problem(host: str, settings: Settings) -> str | None:
+    """Why serving on ``host`` would be unsafe with ``settings``, or None.
+
+    Stored runs hold whole letters, identity numbers included, so the API only
+    listens beyond this machine when a bearer token protects it.
+    """
+    if settings.api_token is not None:
+        return None
+    try:
+        loopback = ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = host == "localhost"
+    if loopback:
+        return None
+    return f"set MUAQQIB_API_TOKEN before serving on {host}: stored runs hold personal data"
+
+
 @app.command()
 def api(
     host: Annotated[str, typer.Option(help="Interface to bind.")] = "127.0.0.1",
@@ -208,6 +226,10 @@ def api(
     """Serve the REST API with uvicorn."""
     import uvicorn  # noqa: PLC0415
 
+    problem = exposure_problem(host, get_settings())
+    if problem:
+        typer.echo(f"error: {problem}", err=True)
+        raise typer.Exit(2)
     uvicorn.run("muaqqib.api:app", host=host, port=port)
 
 

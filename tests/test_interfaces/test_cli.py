@@ -3,9 +3,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from pydantic import SecretStr
 from typer.testing import CliRunner
 
-from muaqqib.cli import app
+from muaqqib.cli import app, exposure_problem
 from muaqqib.config import Settings, get_settings
 from tests.fakes import INJECTION, LETTER
 
@@ -80,3 +81,19 @@ def test_ocr_choices_parse() -> None:
     from muaqqib.cli import _ocr
 
     assert [_ocr(v) for v in ("auto", "claude", "tesseract")] == ["auto", "claude", "tesseract"]
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])
+def test_api_may_serve_locally_without_a_token(settings: Settings, host: str) -> None:
+    assert exposure_problem(host, settings) is None
+
+
+def test_api_refuses_to_serve_the_network_without_a_token(settings: Settings) -> None:
+    problem = exposure_problem("0.0.0.0", settings)  # noqa: S104 - the case under test
+    assert problem is not None
+    assert "MUAQQIB_API_TOKEN" in problem
+    locked = settings.model_copy(update={"api_token": SecretStr("t")})
+    assert exposure_problem("0.0.0.0", locked) is None  # noqa: S104
+    result = runner.invoke(app, ["api", "--host", "0.0.0.0"])  # noqa: S104
+    assert result.exit_code == 2
+    assert "MUAQQIB_API_TOKEN" in result.output
