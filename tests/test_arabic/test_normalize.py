@@ -46,7 +46,7 @@ def test_diacritics_are_kept_in_original() -> None:
     assert result.normalized == "معقب"
 
 
-@pytest.mark.parametrize("char", ["َ", "ّ", "ْ", "ً", "ٰ", "ؐ"])
+@pytest.mark.parametrize("char", ["\u064e", "\u0651", "\u0652", "\u064b", "\u0670", "\u0610"])
 def test_is_diacritic_true(char: str) -> None:
     assert is_diacritic(char)
 
@@ -95,13 +95,13 @@ def test_decomposed_alef_madda_matches_composed() -> None:
 
 def test_presentation_form_ligatures_fold() -> None:
     # PDF text extraction often yields isolated presentation forms such as ﻻ (U+FEFB).
-    assert normalize_for_matching("ﻻ يوجد") == "لا يوجد"
-    assert equivalent("ﷲ", "الله")
+    assert normalize_for_matching("\ufefb يوجد") == "لا يوجد"
+    assert equivalent("\ufdf2", "الله")
 
 
 def test_presentation_forms_can_be_kept() -> None:
     opts = NormalizationOptions(fold_presentation_forms=False)
-    assert normalize("ﻻ", opts).normalized == "ﻻ"
+    assert normalize("\ufefb", opts).normalized == "\ufefb"
 
 
 # --- Digits -------------------------------------------------------------------
@@ -174,7 +174,7 @@ def test_find_all_empty_needle_and_no_match() -> None:
 
 
 def test_span_mapping_through_ligature() -> None:
-    result = normalize("ﻻ بأس")  # ﻻ is one original char, two normalized chars
+    result = normalize("\ufefb بأس")  # U+FEFB is one original char, two normalized chars
     assert result.normalized == "لا باس"
     assert result.to_original_span(Span(0, 1)) == Span(0, 1)  # just "ل"
     assert result.to_original_span(Span(0, 2)) == Span(0, 1)
