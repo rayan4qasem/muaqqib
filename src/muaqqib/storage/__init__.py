@@ -1,1 +1,1 @@
-"""storage package (implemented in a later phase; see README section 10)."""
+"""Local persistence for runs and tool results (SQLite; README section 4)."""
