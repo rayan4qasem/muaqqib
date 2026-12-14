@@ -30,6 +30,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
 
 USER muaqqib
 
-# The CLI arrives in Phase 5; until then the image proves the package installs, imports
-# and ships its versioned prompt files.
-CMD ["python", "-c", "import muaqqib; from muaqqib.agent.prompts import load_prompt; print(f'muaqqib {muaqqib.__version__}', load_prompt('extract').ref)"]
+# `docker run muaqqib process /data/letter.txt --rules`, `docker run -i muaqqib mcp`,
+# `docker run -p 8000:8000 muaqqib api --host 0.0.0.0`. Without arguments it prints
+# the help, which is also the CI smoke test.
+ENTRYPOINT ["muaqqib"]
+CMD ["--help"]

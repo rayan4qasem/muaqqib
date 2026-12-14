@@ -490,7 +490,8 @@ Roughly six weeks part-time. **Each phase ends with something that works.** Neve
 ## 11. Getting Started
 
 ```bash
-# Prerequisites: Python 3.12+, uv, Docker
+# Prerequisites: Python 3.12+, uv. Optional: Tesseract (ara) and Poppler for scans
+# without an API key, Docker.
 
 git clone https://github.com/rayan4qasem/muaqqib.git
 cd muaqqib
@@ -498,27 +499,98 @@ cd muaqqib
 uv sync
 
 cp .env.example .env
-# set ANTHROPIC_API_KEY
+# set ANTHROPIC_API_KEY (optional: without it everything runs on the rule-based
+# extractor and Tesseract)
 
 uv run pytest
 
-# Extract one document (Phase 2). --rules runs without an API key.
-uv run python -m muaqqib.extraction examples/sample_letter.pdf
-uv run python -m muaqqib.extraction examples/sample_letter.txt --rules
-# (the `muaqqib process` CLI arrives in Phase 5)
+# Run the agent on one document: extract, decide, act, report.
+uv run muaqqib process examples/sample_letter.pdf
+uv run muaqqib process examples/sample_letter.txt --rules            # no API key needed
+uv run muaqqib process letter.pdf --json --trace trace.json --ics deadlines.ics
+uv run muaqqib extract examples/sample_letter.txt --rules             # fields only
+uv run muaqqib deadlines                                              # everything scheduled
+uv run muaqqib runs                                                   # earlier runs
 
 # Evals (Phase 3). Without a key this runs the rules + Tesseract baseline.
 uv run python evals/run_eval.py --dataset evals/dataset --out evals/results
 uv run python evals/run_eval.py --extractor claude --ocr claude --token-multiplier
 
-# MCP server
-uv run python -m muaqqib.mcp_server
+# MCP server (stdio)
+uv run muaqqib mcp                     # or: uv run python -m muaqqib.mcp_server
 
-# API
-uv run uvicorn muaqqib.api:app --reload
+# REST API, docs at http://127.0.0.1:8000/docs
+uv run muaqqib api                     # or: uv run uvicorn muaqqib.api:app --reload
 ```
 
----
+### What a run looks like
+
+`muaqqib process examples/sample_letter.txt --rules` on the sample letter (a request
+for missing documents within fifteen days of ١٤٤٧/٠٦/١٥هـ):
+
+```
+Run 3089f442…: completed
+  Classified: official_request from الإدارة العامة للتراخيص التجارية, reference ت/٤٧/١٢٥٨
+  Requires: submit_documents (decision confidence 0.75)
+  file_document: filed under 1447/الإدارة العامة للتراخيص التجارية/official_request/missing_documents
+  create_deadline: deadline 2025-12-21 (confirmed)
+  build_checklist: 4 checklist item(s)
+  draft_reply: submission reply drafted, 1 placeholder(s) to fill
+```
+
+followed by the checklist, the drafted reply (always a draft, never sent), anything
+escalated to a person, and the trace totals. `--json` prints the full report: the
+validated document, the decision with the rule behind each action, every tool result
+and the run trace of section 9, with identity numbers masked.
+
+### Use it from an MCP client
+
+The server speaks stdio. For Claude Desktop, add this to
+`claude_desktop_config.json` (use absolute paths):
+
+```json
+{
+  "mcpServers": {
+    "muaqqib": {
+      "command": "uv",
+      "args": ["--directory", "/path/to/muaqqib", "run", "muaqqib", "mcp"],
+      "env": { "ANTHROPIC_API_KEY": "sk-ant-..." }
+    }
+  }
+}
+```
+
+Leave out `env` to run on the rule-based extractor. Tools exposed:
+
+| Tool | What it does |
+|---|---|
+| `process_document` | The whole agent on a file path or pasted text; stores the run |
+| `extract_document` | Extraction and validation only; returns the `document` the next five take |
+| `file_document`, `create_deadline`, `build_checklist`, `draft_reply`, `escalate` | The agent's tools, one at a time |
+| `list_deadlines`, `get_run` | Read what earlier runs stored |
+| `convert_date`, `validate_identifier` | Hijri/Gregorian conversion with uncertainty; Saudi ID, Iqama, CR, VAT and IBAN checks |
+
+To try it without a desktop client:
+`npx @modelcontextprotocol/inspector --cli uv run muaqqib mcp --method tools/list`.
+
+### How the agent decides
+
+`ingest → extract → decide → act → report` is a LangGraph state machine
+(`src/muaqqib/agent/graph.py`); a failure in ingest or extract goes straight to
+report. The decide step (`agent/decision.py`) is plain rules over the validated
+document, each one adding a line to the decision's `rationale`:
+
+- Requested documents make it a `submit_documents` case, other requested actions or
+  a request/form a `take_action` case, a letter answering ours a `reply`, the rest
+  `informational`.
+- Every document is filed. Every dated deadline becomes a calendar entry; it is
+  marked `needs_confirmation` when the date is approximate (a Hijri day 30 in a
+  29-day month, for example) or the deadline confidence is below the threshold.
+- A reply is drafted from a versioned formal-Arabic template when the document
+  expects one, unless the document type itself is uncertain.
+- A suspected prompt injection is filed and escalated only: nothing is drafted or
+  scheduled from a document that tried to instruct the agent.
+- Anything validation flagged, and any tool that failed, is escalated with its reasons.
 
 ## 12. What This Demonstrates to Employers
 

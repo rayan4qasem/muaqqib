@@ -21,3 +21,6 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+# Local run database (MUAQQIB_DB_PATH)
+data/
