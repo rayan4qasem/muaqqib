@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from muaqqib.extraction.pipeline import extract_loaded
-from muaqqib.extraction.rules import RuleExtractor
+from muaqqib.extraction.rules import ABSENT_AS_EXPECTED, MISSING, RuleExtractor
 from muaqqib.ingest.loader import load_bytes
 from muaqqib.schemas.document import DateRole, DeadlineBasis, DocumentType
 from tests.fakes import IQAMA, LETTER, NATIONAL_ID
@@ -71,7 +71,7 @@ def test_explicit_due_date_and_forms() -> None:
     payload = RuleExtractor().extract(text).payload
     assert payload.document_type is DocumentType.FORM
     assert payload.reference_number is None
-    assert payload.confidence.reference_number == 0.5
+    assert payload.confidence.reference_number == ABSENT_AS_EXPECTED  # forms carry none
     deadline_dates = [d for d in payload.dates if d.role is DateRole.DEADLINE]
     assert len(deadline_dates) == 1
     assert payload.deadlines[-1].due_date == deadline_dates[0]
@@ -144,3 +144,44 @@ def test_undated_limits_send_the_letter_to_a_person() -> None:
 def test_references_keep_inner_spaces_and_stop_at_the_next_field(line: str, expected: str) -> None:
     text = f"المملكة العربية السعودية\n{line}\nالموضوع: طلب إفادة\n"
     assert RuleExtractor().extract(text).payload.reference_number == expected
+
+
+_OPEN = "المكرم/ مدير الشركة    المحترم\nالسلام عليكم ورحمة الله وبركاته، وبعد:\n"
+_CLOSE = "\nوتقبلوا تحياتنا،،،\nمدير الإدارة"
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        # Courtesy and information letters: a letter that asks for nothing.
+        ("نهنئكم بمناسبة افتتاح فرعكم الجديد في مدينة أبها، متمنين لكم التوفيق.", "correspondence"),
+        (
+            "نفيدكم بأن موعد الزيارة الميدانية قد تأجل، وسيتم إشعاركم بالموعد الجديد.",
+            "correspondence",
+        ),
+        ("نود إبلاغكم بأن المهندس خالد هو ممثلنا في اللجنة الفنية المشتركة.", "correspondence"),
+        # "We inform you" followed by a decision or sanction is a notification.
+        ("نفيدكم بأنه تقرر إيقاف الخدمات عن المنشأة لحين تصحيح الوضع.", "notification"),
+        ("نفيدكم برفض طلبكم لعدم استيفاء الشروط النظامية.", "notification"),
+        ("نوجه إليكم هذا الإخطار بانتهاء مدة العقد المبرم بيننا.", "notification"),
+        # Requests keep their cues.
+        ("نرجو منكم تزويدنا بنسخة من عقد الإيجار ساري المفعول.", "official_request"),
+        ("يرجى مراجعة مكتب الخدمات لاستلام الشهادة.", "official_request"),
+    ],
+)
+def test_document_type_from_letter_evidence(body: str, expected: str) -> None:
+    payload = RuleExtractor().extract(_OPEN + body + _CLOSE).payload
+    assert payload.document_type == expected
+    assert payload.confidence.document_type == 0.75  # decided on evidence
+
+
+def test_text_that_is_not_a_letter_falls_back_with_low_confidence() -> None:
+    payload = RuleExtractor().extract("ملاحظات الاجتماع: مراجعة الميزانية والخطة").payload
+    assert payload.document_type is DocumentType.CORRESPONDENCE
+    assert payload.confidence.document_type == MISSING
+
+
+def test_a_letter_without_a_reference_is_still_low_confidence() -> None:
+    payload = RuleExtractor().extract(_OPEN + "نرجو تزويدنا بالبيان." + _CLOSE).payload
+    assert payload.reference_number is None
+    assert payload.confidence.reference_number == MISSING
