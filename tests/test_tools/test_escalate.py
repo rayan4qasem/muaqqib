@@ -50,3 +50,12 @@ def test_a_failed_identifier_checksum_is_high_priority() -> None:
     )
     result = escalate(EscalateArgs(document=doc, reasons=["identifier_checksum in identifiers"]))
     assert result.priority is Priority.HIGH
+
+
+def test_a_truncated_letter_is_high_priority() -> None:
+    cut = LETTER[: LETTER.index("نأمل تزويدنا") + len("نأمل تزويدنا بالمستندات")]
+    doc = validated_letter(cut)
+    assert doc.needs_review
+    assert "truncated in source_text" in doc.review_reasons
+    result = escalate(EscalateArgs(document=doc, reasons=doc.review_reasons))
+    assert result.priority is Priority.HIGH

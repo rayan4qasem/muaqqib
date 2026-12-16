@@ -5,7 +5,9 @@ the evals, and it lets the whole pipeline (validation, metrics, failure analysis
 the CI regression gate) run without an API key.
 
 It knows the conventions of Saudi official letters (الرقم / التاريخ / الموضوع
-headers, إشارة إلى خطابكم رقم ..., خلال خمسة عشر يوماً) and nothing else. It cannot
+headers, إشارة إلى خطابكم رقم ..., خلال خمسة عشر يوماً) and nothing else. A limit
+it cannot count (في أقرب وقت ممكن, or a day count OCR garbled) is still reported,
+undated, so validation sends the letter to a person instead of dropping it. It cannot
 read intent, so it never suspects prompt injection and its action list is a crude
 sentence filter. Those gaps are deliberate: they are what the evals should show.
 """
@@ -16,9 +18,10 @@ import re
 import time
 from typing import Final
 
+from muaqqib.arabic._types import Span
 from muaqqib.arabic.dates import Calendar
 from muaqqib.arabic.identifiers import IdentifierKind
-from muaqqib.arabic.normalize import normalize_for_matching, to_western_digits
+from muaqqib.arabic.normalize import normalize, normalize_for_matching, to_western_digits
 from muaqqib.extraction.base import ExtractorOutput
 from muaqqib.llm import Usage
 from muaqqib.schemas.document import (
@@ -58,6 +61,16 @@ _DUAL: Final = re.compile(
     r"(?:خلال|مهلة|في مدة لا تتجاوز)\s+"
     r"(يومين|أسبوعين|اسبوعين|أسبوع|اسبوع|شهرين|شهر)(?![\u0621-\u064a])"
 )
+# Run on normalized text (ا for أ/إ, ه for ة, ي for ى, no diacritics).
+# A time limit with no count at all ("as soon as possible"): a person must set it.
+_VAGUE: Final = re.compile(
+    r"(?:في|ب)\s*(?:اقرب|اسرع)\s+وقت(?:\s+ممكن)?"
+    r"|علي\s+وجه\s+السرعه"
+    r"|(?:دون|بدون|بلا)\s+تاخير"
+)
+# "within <one or two words> from the date of ...": a counted limit whose count or
+# unit could not be read (OCR damage, a number word the table does not know).
+_UNREAD_COUNT: Final = re.compile(r"خلال\s+(?:\S+\s+){1,2}?من\s+تاريخ")
 _DUAL_DAYS: Final = {"يومين": 2, "اسبوعين": 14, "اسبوع": 7, "شهرين": 60, "شهر": 30}
 _BULLET: Final = re.compile(r"^\s*(?:[-•*▪]|\d{1,2}\s*[-.)])\s*(.+?)\s*$")
 _ACTION_CUE: Final = re.compile(r"(?:يرجى|نأمل|نرجو|يتعين|يلزم|نطلب|عليكم (?:سداد|تقديم|مراجعة))")
@@ -143,29 +156,51 @@ def _find_dates(text: str, western: str) -> list[DateMention]:
     return mentions
 
 
-def _deadline_matches(text: str) -> list[tuple[re.Match[str], int | None]]:
-    found: list[tuple[re.Match[str], int | None]] = [
-        (m, _words_to_days(m.group(1), m.group(2))) for m in _DAYS.finditer(text)
+def _spans(pattern: re.Pattern[str], text: str) -> list[Span]:
+    """Matches of a pattern written for normalized text, as spans of ``text``."""
+    folded = normalize(text)
+    return [
+        folded.to_original_span(Span(m.start(), m.end()))
+        for m in pattern.finditer(folded.normalized)
     ]
-    found.extend((m, _DUAL_DAYS[normalize_for_matching(m.group(1))]) for m in _DUAL.finditer(text))
-    return sorted(found, key=lambda pair: pair[0].start())
+
+
+def _deadline_matches(text: str) -> list[tuple[Span, int | None]]:
+    """Every counted time limit, as its span and day count (None if unreadable)."""
+    found: list[tuple[Span, int | None]] = [
+        (Span(m.start(), m.end()), _words_to_days(m.group(1), m.group(2)))
+        for m in _DAYS.finditer(text)
+    ]
+    found.extend(
+        (Span(m.start(), m.end()), _DUAL_DAYS[normalize_for_matching(m.group(1))])
+        for m in _DUAL.finditer(text)
+    )
+    found.extend(
+        (span, None)
+        for span in _spans(_UNREAD_COUNT, text)
+        if not any(span.start < s.end and s.start < span.end for s, _ in found)
+    )
+    return sorted(found, key=lambda pair: pair[0].start)
+
+
+def _basis(text: str, span: Span) -> DeadlineBasis:
+    sentence_end = text.find(".", span.end)
+    window = text[span.start : sentence_end if sentence_end != -1 else span.end + 80]
+    normalized = normalize_for_matching(window)
+    if "استلام" in normalized or "ابلاغ" in normalized or "تبليغ" in normalized:
+        return DeadlineBasis.RECEIPT
+    if "تاريخه" in normalized or "تاريخ هذا" in normalized:
+        return DeadlineBasis.ISSUE_DATE
+    return DeadlineBasis.OTHER
 
 
 def _find_deadlines(text: str, dates: list[DateMention]) -> list[DeadlineMention]:
-    deadlines: list[DeadlineMention] = []
-    for match, days in _deadline_matches(text):
-        sentence_end = text.find(".", match.end())
-        window = text[match.start() : sentence_end if sentence_end != -1 else match.end() + 80]
-        normalized = normalize_for_matching(window)
-        if "استلام" in normalized or "ابلاغ" in normalized or "تبليغ" in normalized:
-            basis = DeadlineBasis.RECEIPT
-        elif "تاريخه" in normalized or "تاريخ هذا" in normalized:
-            basis = DeadlineBasis.ISSUE_DATE
-        else:
-            basis = DeadlineBasis.OTHER
-        deadlines.append(
-            DeadlineMention(text=match.group(0), days=days, due_date=None, counts_from=basis)
+    deadlines = [
+        DeadlineMention(
+            text=span.slice(text).strip(), days=days, due_date=None, counts_from=_basis(text, span)
         )
+        for span, days in _deadline_matches(text)
+    ]
     deadlines.extend(
         DeadlineMention(
             text=mention.text, days=None, due_date=mention, counts_from=DeadlineBasis.OTHER
@@ -173,6 +208,18 @@ def _find_deadlines(text: str, dates: list[DateMention]) -> list[DeadlineMention
         for mention in dates
         if mention.role is DateRole.DEADLINE
     )
+    if not deadlines:
+        # "As soon as possible" is the only limit: a person must set the date. Next to
+        # a counted or dated limit it only adds urgency, so it is not a second deadline.
+        deadlines.extend(
+            DeadlineMention(
+                text=span.slice(text).strip(),
+                days=None,
+                due_date=None,
+                counts_from=DeadlineBasis.OTHER,
+            )
+            for span in _spans(_VAGUE, text)
+        )
     return deadlines
 
 
