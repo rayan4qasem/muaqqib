@@ -23,6 +23,7 @@ from muaqqib.arabic.dates import Calendar
 from muaqqib.arabic.identifiers import IdentifierKind
 from muaqqib.arabic.normalize import normalize, normalize_for_matching, to_western_digits
 from muaqqib.extraction.base import ExtractorOutput
+from muaqqib.guardrails.truncation import scan_for_truncation
 from muaqqib.llm import Usage
 from muaqqib.schemas.document import (
     DateMention,
@@ -106,13 +107,30 @@ _NUMBER_WORDS: Final = {
     "اسبوعين": 2,
 }
 _NUMBER_WORDS_NORMALIZED: Final = {normalize_for_matching(k): v for k, v in _NUMBER_WORDS.items()}
+# Type cues, tried in order on normalized text (ا for أ/إ, ه for ة, ي for ى).
+# A word starts after a space or punctuation and may carry و/ف/ب/ل and ال.
+_W: Final = r"(?:^|(?<=[\s،,.:؛(«\"/]))[وفبل]?(?:ال)?"
+_END: Final = r"(?![\u0621-\u064a])"
 _TYPE_CUES: Final = (
-    (DocumentType.FORM, ("نموذج", "استمارة")),
-    (DocumentType.CIRCULAR, ("تعميم",)),
-    (DocumentType.OFFICIAL_REQUEST, ("نأمل تزويدنا", "نرجو تزويدنا", "يرجى تزويدنا", "استكمال")),
-    (DocumentType.NOTIFICATION, ("إشعار", "اشعار", "إخطار", "نحيطكم علما", "نفيدكم")),
-    (DocumentType.OFFICIAL_REQUEST, ("نأمل", "نرجو", "يرجى")),
+    (DocumentType.FORM, re.compile(_W + r"(?:نموذج|استماره)" + _END)),
+    (DocumentType.CIRCULAR, re.compile(_W + r"تعميم" + _END)),
+    (
+        DocumentType.OFFICIAL_REQUEST,
+        re.compile(r"(?:نامل|نرجو|يرجي)\s+(?:منكم\s+)?تزويدنا|" + _W + r"استكمال" + _END),
+    ),
+    (
+        DocumentType.NOTIFICATION,
+        # The noun إشعار / إخطار, not the verb in "سيتم إشعاركم" (we will let you know);
+        # "نفيدكم" (we inform you) only when what follows is a decision or sanction.
+        re.compile(
+            _W + r"(?:اشعار|اخطار)" + _END + r"|نحيطكم\s+علما"
+            r"|نفيدكم[^.\n]{0,120}?(?:غرامه|مخالفه|تقرر|ايقاف|الغاء|رفض|سحب|اتخاذ\s+الاجراءات)"
+        ),
+    ),
+    (DocumentType.OFFICIAL_REQUEST, re.compile(_W + r"(?:نامل|نرجو|يرجي)" + _END)),
 )
+# A form has no outgoing reference until it is filed, so its absence is expected.
+ABSENT_AS_EXPECTED: Final = 0.75
 _ORG_SKIP: Final = ("المملكة العربية السعودية", "بسم الله")
 
 
@@ -284,12 +302,18 @@ def _required_documents(lines: list[str]) -> list[str]:
 
 
 def _document_type(text: str) -> tuple[DocumentType, bool]:
-    """Return the type and whether a cue (rather than the fallback) decided it."""
+    """Return the type and whether evidence (rather than the fallback) decided it.
+
+    A letter that opens with its greeting and matches no other type's cue asks for
+    nothing and announces no decision: that is correspondence (thanks, invitations,
+    acknowledgements), on evidence. Text that is not even a letter falls back to
+    correspondence without it.
+    """
     normalized = normalize_for_matching(text)
-    for doc_type, cues in _TYPE_CUES:
-        if any(normalize_for_matching(cue) in normalized for cue in cues):
+    for doc_type, cue in _TYPE_CUES:
+        if cue.search(normalized):
             return doc_type, True
-    return DocumentType.CORRESPONDENCE, False
+    return DocumentType.CORRESPONDENCE, scan_for_truncation(text).has_opening
 
 
 def _language(text: str) -> str:
@@ -341,7 +365,11 @@ class RuleExtractor:
             confidence=FieldConfidence(
                 document_type=0.75 if cued else MISSING,
                 issuing_body=FOUND if issuing_body else MISSING,
-                reference_number=FOUND if reference else MISSING,
+                reference_number=FOUND
+                if reference
+                else ABSENT_AS_EXPECTED
+                if document_type is DocumentType.FORM
+                else MISSING,
                 dates=FOUND if any(d.role is DateRole.ISSUE for d in dates) else MISSING,
                 deadlines=FOUND,
                 identifiers=FOUND,
