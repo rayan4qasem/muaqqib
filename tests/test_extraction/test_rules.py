@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from muaqqib.extraction.pipeline import extract_loaded
 from muaqqib.extraction.rules import RuleExtractor
 from muaqqib.ingest.loader import load_bytes
@@ -91,3 +93,54 @@ def test_cr_by_context_and_long_letterhead() -> None:
     payload = RuleExtractor().extract(text).payload
     assert payload.issuing_body is None
     assert payload.identifiers[0].kind == "commercial_registration"
+
+
+def test_a_limit_with_no_count_becomes_an_undated_deadline() -> None:
+    text = (
+        "الموضوع: طلب بيانات\n"
+        "نأمل تزويدنا بكشف الرواتب للربع الأخير بأسرع وقت ممكن، وذلك لاستكمال الإجراءات."
+    )
+    (deadline,) = RuleExtractor().extract(text).payload.deadlines
+    assert deadline.days is None
+    assert deadline.due_date is None
+    assert deadline.text == "بأسرع وقت ممكن"
+    assert deadline.counts_from is DeadlineBasis.OTHER
+
+
+def test_an_unreadable_count_becomes_an_undated_deadline() -> None:
+    # OCR turned "(٣٠) يوماً" into Latin noise; the limit is still there.
+    text = "عليكم تقديم الاعتراض خلال (٣٠) yoma من تاريخ إبلاغكم بهذا القرار."
+    (deadline,) = RuleExtractor().extract(text).payload.deadlines
+    assert deadline.days is None
+    assert deadline.counts_from is DeadlineBasis.RECEIPT
+
+
+def test_a_counted_limit_is_not_reported_twice() -> None:
+    text = "نأمل الرد خلال عشرة أيام من تاريخه دون تأخير."
+    deadlines = RuleExtractor().extract(text).payload.deadlines
+    assert [d.days for d in deadlines] == [10]  # urgency, not a second deadline
+    text = "نأمل الرد خلال (١٠) أيام من تاريخه."
+    assert [d.days for d in RuleExtractor().extract(text).payload.deadlines] == [10]
+
+
+def test_undated_limits_send_the_letter_to_a_person() -> None:
+    text = LETTER.replace("خلال خمسة عشر يوماً من تاريخه", "على وجه السرعة")
+    run = extract_loaded(load_bytes(text.encode(), "letter.txt"), RuleExtractor())
+    assert run.document.needs_review
+    assert any("could not be dated" in r for r in run.document.review_reasons)
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("الرقم: م ع/2554/46", "م ع/2554/46"),
+        ("الرقم : ص ن / ٤٧ / ٣٣٠١", "ص ن / ٤٧ / ٣٣٠١"),
+        ("رقم الصادر: 1447/ق/88   ", "1447/ق/88"),
+        ("الرقم: أ ب ج/١٢٠    التاريخ: ١٤٤٧/٠٢/١٠هـ", "أ ب ج/١٢٠"),
+        ("الرقم: HR-2025-0042 التاريخ: 2025/01/05م", "HR-2025-0042"),
+        ("الرقم: 77/ت    المرفقات: ٣", "77/ت"),
+    ],
+)
+def test_references_keep_inner_spaces_and_stop_at_the_next_field(line: str, expected: str) -> None:
+    text = f"المملكة العربية السعودية\n{line}\nالموضوع: طلب إفادة\n"
+    assert RuleExtractor().extract(text).payload.reference_number == expected

@@ -17,6 +17,9 @@ and against the source text itself:
 * **Prompt injection.** The source text is scanned for instructions aimed at an AI
   (:mod:`muaqqib.guardrails.injection`) whatever the model said, so a model that
   was persuaded by the letter cannot clear the flag.
+* **Truncation.** A letter whose body opens but never reaches its sign-off
+  (:mod:`muaqqib.guardrails.truncation`) is sent to a person: the cut part may hold
+  the deadline or the documents asked for.
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ from muaqqib.arabic.identifiers import (
 )
 from muaqqib.arabic.normalize import normalize_for_matching
 from muaqqib.guardrails.injection import scan_for_injection
+from muaqqib.guardrails.truncation import scan_for_truncation
 from muaqqib.schemas.document import (
     DateMention,
     DateRole,
@@ -413,6 +417,9 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     if scan is not None and scan.suspected:
         out.add("injection_pattern", "source_text", scan.describe(), Severity.WARNING)
     injection_suspected = payload.injection_suspected or bool(scan and scan.suspected)
+    cut = scan_for_truncation(source_text) if source_text else None
+    if cut is not None and cut.truncated:
+        out.add("truncated", "source_text", cut.describe(), Severity.ERROR)
 
     reasons: list[str] = []
     if injection_suspected:
