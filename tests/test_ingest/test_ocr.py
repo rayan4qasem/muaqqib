@@ -1,5 +1,7 @@
 import shutil
 import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -130,3 +132,38 @@ def test_tesseract_reads_pdf_pages() -> None:
     sample = Path(__file__).parents[2] / "examples" / "sample_letter.pdf"
     result = TesseractOcr().transcribe(load_bytes(sample.read_bytes(), sample.name))
     assert "التراخيص" in result.text
+
+
+@pytest.mark.parametrize(("preset", "expected"), [(None, "1"), ("4", "4")])
+def test_tesseract_runs_on_one_openmp_thread_unless_told_otherwise(
+    monkeypatch: pytest.MonkeyPatch, preset: str | None, expected: str
+) -> None:
+    if preset is None:
+        monkeypatch.delenv("OMP_THREAD_LIMIT", raising=False)
+    else:
+        monkeypatch.setenv("OMP_THREAD_LIMIT", preset)
+    monkeypatch.setattr("muaqqib.ingest.ocr.shutil.which", lambda name: f"/usr/bin/{name}")
+    seen: dict[str, str] = {}
+
+    def run(*_args: object, **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        env = kwargs["env"]
+        assert isinstance(env, dict)
+        seen.update(env)
+        return subprocess.CompletedProcess([], 0, "الرقم: ١٢٣".encode(), b"")
+
+    monkeypatch.setattr("muaqqib.ingest.ocr.subprocess.run", run)
+    TesseractOcr().transcribe(load_bytes(b"\xff\xd8\xff\xe0fake", "scan.jpg"))
+    assert seen["OMP_THREAD_LIMIT"] == expected
+    assert "PATH" in seen  # the rest of the environment is kept
+
+
+@needs_tesseract
+def test_parallel_tesseract_runs_finish_at_single_run_speed() -> None:
+    sample = Path(__file__).parents[2] / "examples" / "sample_letter.png"
+    document = load_bytes(sample.read_bytes(), sample.name)
+    engine = TesseractOcr()
+    started = time.perf_counter()
+    with ThreadPoolExecutor(4) as pool:
+        texts = list(pool.map(lambda _: engine.transcribe(document).text, range(4)))
+    assert all("التراخيص" in text for text in texts)
+    assert time.perf_counter() - started < 60  # unbounded threads stalled for minutes
