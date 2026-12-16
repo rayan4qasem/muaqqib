@@ -38,7 +38,13 @@ from muaqqib.schemas.document import (
 FOUND: Final = 0.85
 MISSING: Final = 0.5
 
-_REFERENCE: Final = re.compile(r"^\s*(?:الرقم|رقم الخطاب|رقم الصادر)\s*[:\uff1a]\s*(\S+)", re.M)
+# The reference runs to the end of the line and may hold single spaces (م ع/2554/46);
+# a wide gap or a second header field on the same line ends it.
+_REFERENCE: Final = re.compile(
+    r"^[ \t]*(?:الرقم|رقم الخطاب|رقم الصادر)[ \t]*[:\uff1a][ \t]*"
+    r"(\S+(?:[ \t]\S+)*?)(?=[ \t]{2,}|[ \t]+(?:التاريخ|الموافق|المرفقات)|[ \t]*$)",
+    re.M,
+)
 _RELATED: Final = re.compile(r"(?:خطابكم|كتابكم|برقيتكم|طلبكم)\s+(?:رقم|ذي الرقم)\s+(\S+)")
 _SUBJECT: Final = re.compile(r"^\s*الموضوع\s*[:\uff1a]\s*(.+?)\s*$", re.M)
 _RECIPIENT: Final = re.compile(
