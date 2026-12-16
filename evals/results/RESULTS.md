@@ -8,7 +8,7 @@ Dataset: 115 synthetic documents (README section 7.1): 25 official requests, 20 
 
 | Configuration | Micro F1 | Doc type acc. | Escalation P / R | False confidence | Hijri conversion | Checksum catch | Cost / doc | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|
-| `rules-tesseract` | 88.2% | 89.6% | 47.1% / 100.0% | 20.9% (24 docs) | 100.0% | 66.7% | $0.0000 | 8 / 568 ms |
+| `rules-tesseract` | 90.6% | 89.6% | 47.1% / 100.0% | 11.3% (13 docs) | 100.0% | 66.7% | $0.0000 | 8 / 605 ms |
 | `claude-claude` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 | `claude-tesseract` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 
@@ -16,14 +16,14 @@ No Claude configuration has been run yet: no API key was available when the suit
 
 ## `rules-tesseract`
 
-Run 2026-12-16 on commit `e6f8d9d`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-16 on commit `dde7e0b`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
 | document_type | 89.6% | 89.6% | 89.6% | 89.6% |
 | issuing_body | 79.1% | 79.1% | 79.1% | 79.1% |
 | recipient | 98.9% | 98.9% | 98.9% | 99.1% |
-| reference_number | 70.9% | 70.9% | 70.9% | 73.9% |
+| reference_number | 91.3% | 91.3% | 91.3% | 92.2% |
 | related_reference | 100.0% | 100.0% | 100.0% | 100.0% |
 | subject | 100.0% | 80.0% | 88.9% | 80.0% |
 | issue_date | 100.0% | 92.2% | 95.9% | 92.2% |
@@ -35,21 +35,21 @@ Checksum pass rate of extracted identifiers: 97.5%. Prompt-injection detection: 
 
 | Category | Docs | Micro F1 | Escalation recall | False confidence |
 |---|---|---|---|---|
-| adversarial | 15 | 96.9% | 100.0% | 13.3% |
-| correspondence | 20 | 86.0% | 100.0% | 30.0% |
+| adversarial | 15 | 98.5% | 100.0% | 13.3% |
+| correspondence | 20 | 90.6% | 100.0% | 20.0% |
 | form | 20 | 81.2% | 100.0% | 0.0% |
-| notification | 20 | 94.0% | 100.0% | 40.0% |
-| official_request | 25 | 97.4% | 100.0% | 24.0% |
-| scanned | 15 | 65.1% | 100.0% | 13.3% |
+| notification | 20 | 98.2% | 100.0% | 20.0% |
+| official_request | 25 | 99.8% | 100.0% | 4.0% |
+| scanned | 15 | 67.0% | 100.0% | 13.3% |
 
 Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 33 | 21% |
+| ocr | 33 | 25% |
 | normalization | 0 | 0% |
-| extraction | 83 | 54% |
-| reasoning | 39 | 25% |
+| extraction | 62 | 46% |
+| reasoning | 39 | 29% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -65,7 +65,7 @@ Failures by field:
 | issuing_body | 1 | 0 | 23 | 0 | 0 | 0 | 0 |
 | needs_review | 0 | 0 | 0 | 27 | 0 | 0 | 0 |
 | recipient | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| reference_number | 9 | 0 | 21 | 0 | 0 | 0 | 0 |
+| reference_number | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | subject | 1 | 0 | 22 | 0 | 0 | 0 | 0 |
 
 Operational: 0 input and 0 output tokens per document, 0.00 model calls per document, retry rate 0.0%, failure rate 0.0%, total cost $0.0000.
@@ -82,6 +82,7 @@ Every published run, oldest first (`evals/results/history.jsonl`).
 | 2026-12-14 | `9ffb2f2` | `rules-tesseract` | none | 88.1% | 37.2% / 66.7% | 26.1% | 0.0% |
 | 2026-12-14 | `06e1ee6` | `rules-tesseract` | none | 88.1% | 41.3% / 79.2% | 24.3% | 100.0% |
 | 2026-12-16 | `e6f8d9d` | `rules-tesseract` | none | 88.2% | 47.1% / 100.0% | 20.9% | 100.0% |
+| 2026-12-16 | `dde7e0b` | `rules-tesseract` | none | 90.6% | 47.1% / 100.0% | 11.3% | 100.0% |
 
 ## How to read this
 

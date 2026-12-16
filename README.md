@@ -32,20 +32,22 @@ because no API key has been used yet. No Claude number is estimated in its place
 
 | `rules-tesseract` on 115 documents | Result |
 |---|---|
-| Field micro F1 | 88.2% |
+| Field micro F1 | 90.6% |
 | Escalation precision / recall | 47.1% / 100% |
-| False confidence (wrong and not escalated) | 20.9% of documents |
+| False confidence (wrong and not escalated) | 11.3% of documents |
 | Prompt-injection detection | 3 of 3 injected letters, plus 16 held-out attacks in the tests |
 | Hijri → Gregorian conversion | 100% of correctly read dates |
 | Identifiers with one wrong digit, caught | 66.7% |
-| Failure root causes | extraction 54%, reasoning 25%, OCR 21% |
-| Cost / latency | $0 per document, p50 8 ms, p95 568 ms (the slow tail is Tesseract) |
+| Failure root causes | extraction 46%, reasoning 29%, OCR 25% |
+| Cost / latency | $0 per document, p50 8 ms, p95 605 ms (the slow tail is Tesseract) |
 
 Adding the model-free injection scan of Phase 6 took escalation recall from 66.7% to 79.2%.
 The last five misses were two letters cut off mid-sentence, one asking for documents "as soon
 as possible" and two scans whose day count OCR garbled; a model-free truncation scan and
 undated deadlines for limits that cannot be counted took recall to 100%, precision from 41.3%
-to 47.1% and false confidence from 24.3% to 20.9%. The
+to 47.1% and false confidence from 24.3% to 20.9%. Reading reference numbers that contain
+spaces (م ع/2554/46) then took reference F1 from 70.9% to 91.3%, micro F1 from 88.2% to 90.6%
+and false confidence to 11.3%; the remaining reference misses are all OCR. The
 [history table](evals/results/RESULTS.md#history) records every published run against its commit.
 
 <details>
