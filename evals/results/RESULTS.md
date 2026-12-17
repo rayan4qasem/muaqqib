@@ -8,7 +8,7 @@ Dataset: 115 synthetic documents (README section 7.1): 25 official requests, 20 
 
 | Configuration | Micro F1 | Doc type acc. | Escalation P / R | False confidence | Hijri conversion | Checksum catch | Cost / doc | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|
-| `rules-tesseract` | 91.8% | 98.3% | 77.4% / 100.0% | 11.3% (13 docs) | 100.0% | 66.7% | $0.0000 | 9 / 606 ms |
+| `rules-tesseract` | 91.8% | 98.3% | 75.0% / 100.0% | 10.4% (12 docs) | 100.0% | 66.7% | $0.0000 | 8 / 481 ms |
 | `claude-claude` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 | `claude-tesseract` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 
@@ -16,7 +16,7 @@ No Claude configuration has been run yet: no API key was available when the suit
 
 ## `rules-tesseract`
 
-Run 2026-12-16 on commit `df2dc46`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-17 on commit `405f37f`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
@@ -40,16 +40,16 @@ Checksum pass rate of extracted identifiers: 97.5%. Prompt-injection detection: 
 | form | 20 | 81.2% | 100.0% | 0.0% |
 | notification | 20 | 98.2% | 100.0% | 20.0% |
 | official_request | 25 | 99.8% | 100.0% | 4.0% |
-| scanned | 15 | 67.0% | 100.0% | 6.7% |
+| scanned | 15 | 67.0% | 100.0% | 0.0% |
 
 Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 33 | 32% |
+| ocr | 33 | 31% |
 | normalization | 0 | 0% |
-| extraction | 62 | 60% |
-| reasoning | 9 | 9% |
+| extraction | 62 | 59% |
+| reasoning | 10 | 10% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -63,15 +63,13 @@ Failures by field:
 | identifiers | 9 | 0 | 16 | 0 | 0 | 0 | 0 |
 | issue_date | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | issuing_body | 1 | 0 | 23 | 0 | 0 | 0 | 0 |
-| needs_review | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
+| needs_review | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
 | recipient | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | reference_number | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | subject | 1 | 0 | 22 | 0 | 0 | 0 | 0 |
 
 Operational: 0 input and 0 output tokens per document, 0.00 model calls per document, retry rate 0.0%, failure rate 0.0%, total cost $0.0000.
 Arabic token multiplier: not measured in this run (needs the API's token counter, so an API key).
-
-Baseline without any model. The rule-based extractor knows the header conventions of Saudi letters (الرقم / التاريخ / الموضوع) and cannot read intent; prompt injections and truncated letters are caught by the model-free scans in guardrails/injection.py and guardrails/truncation.py, which run under every configuration. A time limit the rules cannot count (في أقرب وقت ممكن, or a day count OCR garbled) is reported undated and escalated. Its rules were written alongside the synthetic templates, so its score here is an upper bound on what it would reach on real letters. Tesseract 5.3.4 (ara+eng) misreads Arabic-Indic digits badly, which is most of the ocr column.
 
 ## History
 
@@ -84,6 +82,7 @@ Every published run, oldest first (`evals/results/history.jsonl`).
 | 2026-12-16 | `e6f8d9d` | `rules-tesseract` | none | 88.2% | 47.1% / 100.0% | 20.9% | 100.0% |
 | 2026-12-16 | `dde7e0b` | `rules-tesseract` | none | 90.6% | 47.1% / 100.0% | 11.3% | 100.0% |
 | 2026-12-16 | `df2dc46` | `rules-tesseract` | none | 91.8% | 77.4% / 100.0% | 11.3% | 100.0% |
+| 2026-12-17 | `405f37f` | `rules-tesseract` | none | 91.8% | 75.0% / 100.0% | 10.4% | 100.0% |
 
 ## How to read this
 
