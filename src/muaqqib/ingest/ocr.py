@@ -8,6 +8,7 @@ checked against the text it supposedly came from.
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -22,6 +23,17 @@ from muaqqib.ingest.loader import LoadedDocument, SourceKind
 from muaqqib.llm import LLMClient, LLMRequest, Usage, image_block, pdf_block, text_block
 
 _TESSERACT_TIMEOUT_S: Final = 120
+
+
+def _tesseract_env() -> dict[str, str]:
+    """The environment for a Tesseract run: one OpenMP thread unless the caller chose.
+
+    Tesseract's OpenMP threads spin while they wait. With several pages read at once
+    (concurrent API or MCP requests) they starve each other: four parallel runs on a
+    one-second page were still going after 90 seconds. One thread per process keeps
+    each run at its single-run speed, and processes give the parallelism.
+    """
+    return {**os.environ, "OMP_THREAD_LIMIT": os.environ.get("OMP_THREAD_LIMIT", "1")}
 
 
 class OcrError(RuntimeError):
@@ -126,6 +138,7 @@ class TesseractOcr:
                 capture_output=True,
                 check=False,
                 timeout=_TESSERACT_TIMEOUT_S,
+                env=_tesseract_env(),
             )
         except subprocess.SubprocessError as exc:
             msg = f"tesseract did not finish: {exc}"
