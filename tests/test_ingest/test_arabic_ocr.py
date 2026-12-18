@@ -141,7 +141,7 @@ def test_arabic_engine_orders_each_line(monkeypatch: pytest.MonkeyPatch) -> None
 
     monkeypatch.setattr("muaqqib.ingest.arabic_ocr._page_images", lambda doc: ["page"])
     engine = OnnxArabicOcr()
-    engine._predictor = predictor  # type: ignore[assignment]
+    monkeypatch.setattr(engine, "_predictor", predictor)
     result = engine.transcribe(load_bytes(PNG, "scan.png"))
     assert result.text == "المملكة العربية السعودية\n\f\nالرقم: م ع/٣٥٧/٤٦"
     assert result.engine == "onnxtr-arabic"
