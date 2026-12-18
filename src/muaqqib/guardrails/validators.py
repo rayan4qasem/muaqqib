@@ -21,7 +21,8 @@ and against the source text itself:
 * **Unread identifiers.** A line that names an identifier field and carries digits
   must yield an identifier (:mod:`muaqqib.guardrails.unread_identifiers`): OCR that
   garbles an IBAN past recognition otherwise leaves no trace at all.
-* **Prompt injection.** The source text is scanned for instructions aimed at an AI
+* **Prompt injection.** The source text, and every OCR engine's own reading of a
+  scan, is scanned for instructions aimed at an AI
   (:mod:`muaqqib.guardrails.injection`) whatever the model said, so a model that
   was persuaded by the letter cannot clear the flag.
 * **Truncation.** A letter whose body opens but never reaches its sign-off
@@ -473,7 +474,16 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     confidence = _confidence(payload, out)
 
     # The model's own flag, and a model-free scan that a persuaded model cannot switch off.
-    scan = scan_for_injection(source_text) if source_text else None
+    # Every OCR reading is scanned too: the merge can replace a line one engine read
+    # cleanly (an English instruction) with another engine's garbled reading of it.
+    scan = next(
+        (
+            found
+            for text in (source_text, *ocr_readings)
+            if text and (found := scan_for_injection(text)).suspected
+        ),
+        scan_for_injection(source_text) if source_text else None,
+    )
     if scan is not None and scan.suspected:
         out.add("injection_pattern", "source_text", scan.describe(), Severity.WARNING)
     injection_suspected = payload.injection_suspected or bool(scan and scan.suspected)
