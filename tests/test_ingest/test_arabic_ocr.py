@@ -16,6 +16,8 @@ from muaqqib.ingest.arabic_ocr import (
     OnnxArabicOcr,
     RoutedOcr,
     Word,
+    align_lines,
+    fuse_transcriptions,
     order_line,
     pick_transcription,
     reference_disagreement,
@@ -87,6 +89,60 @@ def test_disagreement_needs_letters_from_both_engines() -> None:
     assert reference_disagreement("الرقم: م ع/٢٥٥٤", "الرقم: ٣٦٦٦٩٣") is None
 
 
+# Real scn-002 output: Tesseract spells the words, mawshor reads the Arabic-Indic digits.
+TESSERACT_002 = """الموضوع: استكمال بيانات التسجيل الضريبي
+
+السلام عليكم ورحمة الله وبركاته, وبعد:
+
+نقص بعض المتطلبات, وعليه Jab تزويدنا بالمستندات التالية خلال Legs (Vo) من تاريخه:
+
+-١ شهادة الآيبان معتمدة من البنك"""
+ARABIC_002 = """الموضوع: أستكمال بيانات التسجيبل الضريبي
+السلام علبيكم ورحمة ألله وبركاته، وبعد:
+نقص بعض المتطلبات، وعليه نأمل تزويدنا بالمستندات التالية خلال (١٥) يومآ من تاريخه:
+١- شهادة الآيبان معتمدة صن البنك"""
+
+
+def test_fusion_takes_words_from_tesseract_and_digits_from_the_arabic_models() -> None:
+    assert fuse_transcriptions(TESSERACT_002, ARABIC_002).splitlines() == [
+        "الموضوع: استكمال بيانات التسجيل الضريبي",
+        "السلام عليكم ورحمة الله وبركاته، وبعد:",
+        "نقص بعض المتطلبات، وعليه نأمل تزويدنا بالمستندات التالية خلال (١٥) يوماً من تاريخه:",
+        "١- شهادة الآيبان معتمدة من البنك",
+    ]
+
+
+def test_fusion_keeps_western_digits_from_tesseract() -> None:
+    assert fuse_transcriptions(TESSERACT_011, ARABIC_011) == (
+        "الرقم: م ع/6761/47\nالتاريخ: 1447/07/15هـ"
+    )
+
+
+def test_fusion_keeps_latin_identifiers_from_tesseract() -> None:
+    fused = fuse_transcriptions(
+        "رقم الآيبان: SA9620044086598344143617\nالتاريخ: :/1421//:1ه",
+        "رقم الآيبان: ٩٥٤٤٩٩٥٩٥٥٥٩و٨٩٩٩٩٩٩و$٩٩٨٨٩وكهما\nالتاريخ: ١٤٤٧/٠١/٠٣ه",
+    )
+    assert fused == "رقم الآيبان: SA9620044086598344143617\nالتاريخ: ١٤٤٧/٠١/٠٣هـ"
+
+
+def test_fusion_with_different_page_counts_keeps_the_better_transcription() -> None:
+    two_pages = TESSERACT_011 + "\n\f\n" + TESSERACT_011
+    assert fuse_transcriptions(two_pages, ARABIC_011) == two_pages
+
+
+def test_lines_one_engine_missed_pair_with_nothing() -> None:
+    pairs = align_lines(
+        ["المملكة العربية السعودية", "إدارة الرخص الإنشائية", "الرقم: ت/47/7140"],
+        ["المملكة العربية السعودية", "الرقم: ت/٤٦/٢٦٤٧"],
+    )
+    assert pairs == [
+        ("المملكة العربية السعودية", "المملكة العربية السعودية"),
+        ("إدارة الرخص الإنشائية", None),
+        ("الرقم: ت/47/7140", "الرقم: ت/٤٦/٢٦٤٧"),
+    ]
+
+
 @dataclass
 class _Fixed:
     name: str
@@ -99,7 +155,7 @@ class _Fixed:
 def test_router_keeps_the_better_page_and_reports_the_disagreement() -> None:
     engine = RoutedOcr(_Fixed("tesseract", TESSERACT_001), _Fixed("arabic", ARABIC_001))
     result = engine.transcribe(load_bytes(PNG, "scan.png"))
-    assert result.text == ARABIC_001
+    assert result.text == fuse_transcriptions(TESSERACT_001, ARABIC_001)
     assert result.engine == "routed-tesseract+arabic"
     assert result.latency_ms == 200.0
     assert len(result.warnings) == 1
@@ -108,7 +164,7 @@ def test_router_keeps_the_better_page_and_reports_the_disagreement() -> None:
 def test_router_without_disagreement_has_no_warnings() -> None:
     engine = RoutedOcr(_Fixed("tesseract", TESSERACT_011), _Fixed("arabic", ARABIC_011))
     result = engine.transcribe(load_bytes(PNG, "scan.png"))
-    assert result.text == TESSERACT_011
+    assert result.text == fuse_transcriptions(TESSERACT_011, ARABIC_011)
     assert result.warnings == ()
 
 
