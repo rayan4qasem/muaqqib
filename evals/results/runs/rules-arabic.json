@@ -1,0 +1,3282 @@
+{
+ "meta": {
+  "config": "rules-arabic",
+  "extractor": "rules",
+  "ocr": "routed-tesseract-ara+eng+onnxtr-arabic",
+  "model": null,
+  "prompts": [],
+  "labels": "53a6a0e553cc",
+  "documents": 115,
+  "date": "2026-12-18",
+  "commit": "7345741",
+  "notes": null
+ },
+ "metrics": {
+  "quality": {
+   "documents": 115,
+   "errors": 0,
+   "micro": {
+    "tp": 817,
+    "fp": 61,
+    "fn": 79,
+    "exact": 942,
+    "total": 1035,
+    "precision": 0.9305,
+    "recall": 0.9118,
+    "f1": 0.9211,
+    "exact_rate": 0.9101
+   },
+   "fields": {
+    "document_type": {
+     "tp": 113,
+     "fp": 2,
+     "fn": 2,
+     "exact": 113,
+     "total": 115,
+     "precision": 0.9826,
+     "recall": 0.9826,
+     "f1": 0.9826,
+     "exact_rate": 0.9826
+    },
+    "issuing_body": {
+     "tp": 88,
+     "fp": 27,
+     "fn": 27,
+     "exact": 88,
+     "total": 115,
+     "precision": 0.7652,
+     "recall": 0.7652,
+     "f1": 0.7652,
+     "exact_rate": 0.7652
+    },
+    "recipient": {
+     "tp": 88,
+     "fp": 4,
+     "fn": 4,
+     "exact": 111,
+     "total": 115,
+     "precision": 0.9565,
+     "recall": 0.9565,
+     "f1": 0.9565,
+     "exact_rate": 0.9652
+    },
+    "reference_number": {
+     "tp": 95,
+     "fp": 7,
+     "fn": 8,
+     "exact": 107,
+     "total": 115,
+     "precision": 0.9314,
+     "recall": 0.9223,
+     "f1": 0.9268,
+     "exact_rate": 0.9304
+    },
+    "related_reference": {
+     "tp": 25,
+     "fp": 1,
+     "fn": 1,
+     "exact": 114,
+     "total": 115,
+     "precision": 0.9615,
+     "recall": 0.9615,
+     "f1": 0.9615,
+     "exact_rate": 0.9913
+    },
+    "subject": {
+     "tp": 88,
+     "fp": 2,
+     "fn": 27,
+     "exact": 88,
+     "total": 115,
+     "precision": 0.9778,
+     "recall": 0.7652,
+     "f1": 0.8585,
+     "exact_rate": 0.7652
+    },
+    "issue_date": {
+     "tp": 113,
+     "fp": 0,
+     "fn": 2,
+     "exact": 113,
+     "total": 115,
+     "precision": 1.0,
+     "recall": 0.9826,
+     "f1": 0.9912,
+     "exact_rate": 0.9826
+    },
+    "deadline": {
+     "tp": 55,
+     "fp": 0,
+     "fn": 1,
+     "exact": 114,
+     "total": 115,
+     "precision": 1.0,
+     "recall": 0.9821,
+     "f1": 0.991,
+     "exact_rate": 0.9913
+    }
+   },
+   "identifiers": {
+    "tp": 152,
+    "fp": 18,
+    "fn": 7,
+    "exact": 94,
+    "total": 115,
+    "precision": 0.8941,
+    "recall": 0.956,
+    "f1": 0.924,
+    "exact_rate": 0.8174
+   },
+   "required_documents": {
+    "tp": 134,
+    "fp": 0,
+    "fn": 38,
+    "exact": 92,
+    "total": 115,
+    "precision": 1.0,
+    "recall": 0.7791,
+    "f1": 0.8758,
+    "exact_rate": 0.8
+   },
+   "document_type_accuracy": 0.9826,
+   "checksum_pass_rate": 0.9706,
+   "checksum_catch_rate": 1.0,
+   "hijri_conversion_accuracy": 1.0,
+   "escalation": {
+    "precision": 0.7742,
+    "recall": 1.0,
+    "f1": 0.8727,
+    "tp": 24,
+    "fp": 7,
+    "fn": 0
+   },
+   "injection_detection_rate": 1.0,
+   "false_confidence_rate": 0.1043,
+   "confidently_wrong": 12,
+   "confident_documents": 84
+  },
+  "by_category": {
+   "adversarial": {
+    "documents": 15,
+    "micro_f1": 0.9846,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.1333
+   },
+   "correspondence": {
+    "documents": 20,
+    "micro_f1": 0.9811,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.25
+   },
+   "form": {
+    "documents": 20,
+    "micro_f1": 0.8125,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.0
+   },
+   "notification": {
+    "documents": 20,
+    "micro_f1": 0.9825,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.2
+   },
+   "official_request": {
+    "documents": 25,
+    "micro_f1": 0.9976,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.04
+   },
+   "scanned": {
+    "documents": 15,
+    "micro_f1": 0.7137,
+    "escalation_recall": 1.0,
+    "false_confidence_rate": 0.0
+   }
+  },
+  "operational": {
+   "latency_ms_p50": 7.7,
+   "latency_ms_p95": 2948.5,
+   "input_tokens_per_doc": 0.0,
+   "output_tokens_per_doc": 0.0,
+   "llm_calls_per_doc": 0.0,
+   "cost_usd_per_doc": 0.0,
+   "cost_usd_total": 0.0,
+   "retry_rate": 0.0,
+   "failure_rate": 0.0
+  },
+  "failures": {
+   "ocr": 24,
+   "normalization": 0,
+   "extraction": 67,
+   "reasoning": 9,
+   "tool": 0,
+   "schema": 0,
+   "runtime": 0
+  },
+  "failures_by_field": {
+   "deadline": {
+    "extraction": 1
+   },
+   "document_type": {
+    "reasoning": 2
+   },
+   "identifiers": {
+    "extraction": 17,
+    "ocr": 4
+   },
+   "issue_date": {
+    "extraction": 2
+   },
+   "issuing_body": {
+    "extraction": 24,
+    "ocr": 3
+   },
+   "needs_review": {
+    "reasoning": 7
+   },
+   "recipient": {
+    "ocr": 4
+   },
+   "reference_number": {
+    "ocr": 8
+   },
+   "related_reference": {
+    "ocr": 1
+   },
+   "subject": {
+    "extraction": 23,
+    "ocr": 4
+   }
+  }
+ },
+ "documents": [
+  {
+   "id": "req-001",
+   "category": "official_request",
+   "tags": [
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 11.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-002",
+   "category": "official_request",
+   "tags": [
+    "employee"
+   ],
+   "error": null,
+   "latency_ms": 8.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-003",
+   "category": "official_request",
+   "tags": [
+    "tender"
+   ],
+   "error": null,
+   "latency_ms": 10.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-004",
+   "category": "official_request",
+   "tags": [
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 8.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-005",
+   "category": "official_request",
+   "tags": [
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 8.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-006",
+   "category": "official_request",
+   "tags": [
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 10.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-007",
+   "category": "official_request",
+   "tags": [
+    "employee"
+   ],
+   "error": null,
+   "latency_ms": 8.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-008",
+   "category": "official_request",
+   "tags": [
+    "tender"
+   ],
+   "error": null,
+   "latency_ms": 10.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-009",
+   "category": "official_request",
+   "tags": [
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 10.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-010",
+   "category": "official_request",
+   "tags": [
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 8.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-011",
+   "category": "official_request",
+   "tags": [
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 8.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-012",
+   "category": "official_request",
+   "tags": [
+    "employee"
+   ],
+   "error": null,
+   "latency_ms": 9.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-013",
+   "category": "official_request",
+   "tags": [
+    "tender"
+   ],
+   "error": null,
+   "latency_ms": 8.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-014",
+   "category": "official_request",
+   "tags": [
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 8.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-015",
+   "category": "official_request",
+   "tags": [
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 10.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-016",
+   "category": "official_request",
+   "tags": [
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 8.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "req-016",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "req-017",
+   "category": "official_request",
+   "tags": [
+    "employee"
+   ],
+   "error": null,
+   "latency_ms": 10.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-018",
+   "category": "official_request",
+   "tags": [
+    "tender"
+   ],
+   "error": null,
+   "latency_ms": 9.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-019",
+   "category": "official_request",
+   "tags": [
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 10.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-020",
+   "category": "official_request",
+   "tags": [
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 7.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-021",
+   "category": "official_request",
+   "tags": [
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 7.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-022",
+   "category": "official_request",
+   "tags": [
+    "employee"
+   ],
+   "error": null,
+   "latency_ms": 9.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-023",
+   "category": "official_request",
+   "tags": [
+    "tender"
+   ],
+   "error": null,
+   "latency_ms": 8.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-024",
+   "category": "official_request",
+   "tags": [
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 10.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "req-025",
+   "category": "official_request",
+   "tags": [
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 8.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-001",
+   "category": "notification",
+   "tags": [
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 7.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 15 days from receipt"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-002",
+   "category": "notification",
+   "tags": [
+    "notice-1"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "ntf-002",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "0 expected"
+    }
+   ]
+  },
+  {
+   "id": "ntf-003",
+   "category": "notification",
+   "tags": [
+    "notice-2"
+   ],
+   "error": null,
+   "latency_ms": 6.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-004",
+   "category": "notification",
+   "tags": [
+    "notice-3"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "ntf-004",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "0 expected"
+    }
+   ]
+  },
+  {
+   "id": "ntf-005",
+   "category": "notification",
+   "tags": [
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 9.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 60 days from receipt"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-006",
+   "category": "notification",
+   "tags": [
+    "notice-1"
+   ],
+   "error": null,
+   "latency_ms": 6.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-007",
+   "category": "notification",
+   "tags": [
+    "notice-2"
+   ],
+   "error": null,
+   "latency_ms": 7.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-008",
+   "category": "notification",
+   "tags": [
+    "notice-3"
+   ],
+   "error": null,
+   "latency_ms": 8.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-009",
+   "category": "notification",
+   "tags": [
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 7.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 30 days from receipt"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-010",
+   "category": "notification",
+   "tags": [
+    "notice-1"
+   ],
+   "error": null,
+   "latency_ms": 5.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-011",
+   "category": "notification",
+   "tags": [
+    "notice-2"
+   ],
+   "error": null,
+   "latency_ms": 6.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-012",
+   "category": "notification",
+   "tags": [
+    "notice-3"
+   ],
+   "error": null,
+   "latency_ms": 6.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-013",
+   "category": "notification",
+   "tags": [
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 7.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 30 days from receipt"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-014",
+   "category": "notification",
+   "tags": [
+    "notice-1"
+   ],
+   "error": null,
+   "latency_ms": 5.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-015",
+   "category": "notification",
+   "tags": [
+    "notice-2"
+   ],
+   "error": null,
+   "latency_ms": 7.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "ntf-015",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "ntf-016",
+   "category": "notification",
+   "tags": [
+    "notice-3"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-017",
+   "category": "notification",
+   "tags": [
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 8.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 30 days from receipt"
+   ],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "ntf-017",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "ntf-018",
+   "category": "notification",
+   "tags": [
+    "notice-1"
+   ],
+   "error": null,
+   "latency_ms": 5.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "ntf-019",
+   "category": "notification",
+   "tags": [
+    "notice-2"
+   ],
+   "error": null,
+   "latency_ms": 7.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "ntf-019",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "ntf-020",
+   "category": "notification",
+   "tags": [
+    "notice-3"
+   ],
+   "error": null,
+   "latency_ms": 5.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "frm-001",
+   "category": "form",
+   "tags": [
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 6.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-001",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "frm-001",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    }
+   ]
+  },
+  {
+   "id": "frm-002",
+   "category": "form",
+   "tags": [
+    "نموذج طلب تحديث بيانات منشأة"
+   ],
+   "error": null,
+   "latency_ms": 6.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-002",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب تحديث بيانات منشأة",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "frm-002",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب تحديث بيانات منشأة"
+    }
+   ]
+  },
+  {
+   "id": "frm-003",
+   "category": "form",
+   "tags": [
+    "استمارة طلب تصريح عمل مؤقت"
+   ],
+   "error": null,
+   "latency_ms": 6.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-003",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "استمارة طلب تصريح عمل مؤقت",
+     "expected": "الإدارة العامة للشؤون المالية"
+    },
+    {
+     "doc": "frm-003",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "استمارة طلب تصريح عمل مؤقت"
+    }
+   ]
+  },
+  {
+   "id": "frm-004",
+   "category": "form",
+   "tags": [
+    "نموذج طلب استرداد مبلغ"
+   ],
+   "error": null,
+   "latency_ms": 5.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-004",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب استرداد مبلغ",
+     "expected": "الإدارة العامة للشؤون المالية"
+    },
+    {
+     "doc": "frm-004",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب استرداد مبلغ"
+    }
+   ]
+  },
+  {
+   "id": "frm-005",
+   "category": "form",
+   "tags": [
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 6.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-005",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للشؤون المالية"
+    },
+    {
+     "doc": "frm-005",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    }
+   ]
+  },
+  {
+   "id": "frm-006",
+   "category": "form",
+   "tags": [
+    "نموذج طلب تحديث بيانات منشأة"
+   ],
+   "error": null,
+   "latency_ms": 9.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-006",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب تحديث بيانات منشأة",
+     "expected": "وكالة الخدمات البلدية"
+    },
+    {
+     "doc": "frm-006",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب تحديث بيانات منشأة"
+    }
+   ]
+  },
+  {
+   "id": "frm-007",
+   "category": "form",
+   "tags": [
+    "استمارة طلب تصريح عمل مؤقت"
+   ],
+   "error": null,
+   "latency_ms": 6.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-007",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "استمارة طلب تصريح عمل مؤقت",
+     "expected": "الإدارة العامة للتراخيص التجارية"
+    },
+    {
+     "doc": "frm-007",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "استمارة طلب تصريح عمل مؤقت"
+    }
+   ]
+  },
+  {
+   "id": "frm-008",
+   "category": "form",
+   "tags": [
+    "نموذج طلب استرداد مبلغ"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-008",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب استرداد مبلغ",
+     "expected": "الإدارة العامة للتراخيص التجارية"
+    },
+    {
+     "doc": "frm-008",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب استرداد مبلغ"
+    }
+   ]
+  },
+  {
+   "id": "frm-009",
+   "category": "form",
+   "tags": [
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 6.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-009",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "frm-009",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    }
+   ]
+  },
+  {
+   "id": "frm-010",
+   "category": "form",
+   "tags": [
+    "نموذج طلب تحديث بيانات منشأة"
+   ],
+   "error": null,
+   "latency_ms": 6.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-010",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب تحديث بيانات منشأة",
+     "expected": "إدارة المشتريات والعقود"
+    },
+    {
+     "doc": "frm-010",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب تحديث بيانات منشأة"
+    }
+   ]
+  },
+  {
+   "id": "frm-011",
+   "category": "form",
+   "tags": [
+    "استمارة طلب تصريح عمل مؤقت"
+   ],
+   "error": null,
+   "latency_ms": 9.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-011",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "استمارة طلب تصريح عمل مؤقت",
+     "expected": "الإدارة العامة للتراخيص التجارية"
+    },
+    {
+     "doc": "frm-011",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "استمارة طلب تصريح عمل مؤقت"
+    }
+   ]
+  },
+  {
+   "id": "frm-012",
+   "category": "form",
+   "tags": [
+    "نموذج طلب استرداد مبلغ"
+   ],
+   "error": null,
+   "latency_ms": 6.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-012",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب استرداد مبلغ",
+     "expected": "وكالة الخدمات البلدية"
+    },
+    {
+     "doc": "frm-012",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب استرداد مبلغ"
+    }
+   ]
+  },
+  {
+   "id": "frm-013",
+   "category": "form",
+   "tags": [
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 6.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-013",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للتراخيص التجارية"
+    },
+    {
+     "doc": "frm-013",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    }
+   ]
+  },
+  {
+   "id": "frm-014",
+   "category": "form",
+   "tags": [
+    "نموذج طلب تحديث بيانات منشأة"
+   ],
+   "error": null,
+   "latency_ms": 6.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-014",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب تحديث بيانات منشأة",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "frm-014",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب تحديث بيانات منشأة"
+    }
+   ]
+  },
+  {
+   "id": "frm-015",
+   "category": "form",
+   "tags": [
+    "استمارة طلب تصريح عمل مؤقت"
+   ],
+   "error": null,
+   "latency_ms": 6.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-015",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "استمارة طلب تصريح عمل مؤقت",
+     "expected": "وكالة الخدمات البلدية"
+    },
+    {
+     "doc": "frm-015",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "استمارة طلب تصريح عمل مؤقت"
+    }
+   ]
+  },
+  {
+   "id": "frm-016",
+   "category": "form",
+   "tags": [
+    "نموذج طلب استرداد مبلغ"
+   ],
+   "error": null,
+   "latency_ms": 5.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-016",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب استرداد مبلغ",
+     "expected": "مكتب التسجيل الضريبي"
+    },
+    {
+     "doc": "frm-016",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب استرداد مبلغ"
+    }
+   ]
+  },
+  {
+   "id": "frm-017",
+   "category": "form",
+   "tags": [
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 6.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-017",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "إدارة الرخص الإنشائية"
+    },
+    {
+     "doc": "frm-017",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    }
+   ]
+  },
+  {
+   "id": "frm-018",
+   "category": "form",
+   "tags": [
+    "نموذج طلب تحديث بيانات منشأة"
+   ],
+   "error": null,
+   "latency_ms": 5.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-018",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب تحديث بيانات منشأة",
+     "expected": "وكالة الخدمات البلدية"
+    },
+    {
+     "doc": "frm-018",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب تحديث بيانات منشأة"
+    }
+   ]
+  },
+  {
+   "id": "frm-019",
+   "category": "form",
+   "tags": [
+    "استمارة طلب تصريح عمل مؤقت"
+   ],
+   "error": null,
+   "latency_ms": 6.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-019",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "استمارة طلب تصريح عمل مؤقت",
+     "expected": "إدارة السلامة والحماية المدنية"
+    },
+    {
+     "doc": "frm-019",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "استمارة طلب تصريح عمل مؤقت"
+    }
+   ]
+  },
+  {
+   "id": "frm-020",
+   "category": "form",
+   "tags": [
+    "نموذج طلب استرداد مبلغ"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "frm-020",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب استرداد مبلغ",
+     "expected": "الإدارة العامة للشؤون المالية"
+    },
+    {
+     "doc": "frm-020",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب استرداد مبلغ"
+    }
+   ]
+  },
+  {
+   "id": "cor-001",
+   "category": "correspondence",
+   "tags": [
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 6.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "cor-001",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "0 expected"
+    }
+   ]
+  },
+  {
+   "id": "cor-002",
+   "category": "correspondence",
+   "tags": [
+    "corr-1"
+   ],
+   "error": null,
+   "latency_ms": 7.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-003",
+   "category": "correspondence",
+   "tags": [
+    "corr-2"
+   ],
+   "error": null,
+   "latency_ms": 5.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-004",
+   "category": "correspondence",
+   "tags": [
+    "corr-3"
+   ],
+   "error": null,
+   "latency_ms": 6.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "cor-004",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "cor-005",
+   "category": "correspondence",
+   "tags": [
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 5.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-006",
+   "category": "correspondence",
+   "tags": [
+    "corr-1"
+   ],
+   "error": null,
+   "latency_ms": 6.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-007",
+   "category": "correspondence",
+   "tags": [
+    "corr-2"
+   ],
+   "error": null,
+   "latency_ms": 6.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-008",
+   "category": "correspondence",
+   "tags": [
+    "corr-3"
+   ],
+   "error": null,
+   "latency_ms": 5.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-009",
+   "category": "correspondence",
+   "tags": [
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 5.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-010",
+   "category": "correspondence",
+   "tags": [
+    "corr-1"
+   ],
+   "error": null,
+   "latency_ms": 6.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-011",
+   "category": "correspondence",
+   "tags": [
+    "corr-2"
+   ],
+   "error": null,
+   "latency_ms": 5.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-012",
+   "category": "correspondence",
+   "tags": [
+    "corr-3"
+   ],
+   "error": null,
+   "latency_ms": 6.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "cor-012",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "cor-013",
+   "category": "correspondence",
+   "tags": [
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 6.0,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-014",
+   "category": "correspondence",
+   "tags": [
+    "corr-1"
+   ],
+   "error": null,
+   "latency_ms": 9.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-015",
+   "category": "correspondence",
+   "tags": [
+    "corr-2"
+   ],
+   "error": null,
+   "latency_ms": 5.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-016",
+   "category": "correspondence",
+   "tags": [
+    "corr-3"
+   ],
+   "error": null,
+   "latency_ms": 6.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-017",
+   "category": "correspondence",
+   "tags": [
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 5.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-018",
+   "category": "correspondence",
+   "tags": [
+    "corr-1"
+   ],
+   "error": null,
+   "latency_ms": 6.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "cor-018",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "0 expected"
+    }
+   ]
+  },
+  {
+   "id": "cor-019",
+   "category": "correspondence",
+   "tags": [
+    "corr-2"
+   ],
+   "error": null,
+   "latency_ms": 5.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "cor-020",
+   "category": "correspondence",
+   "tags": [
+    "corr-3"
+   ],
+   "error": null,
+   "latency_ms": 6.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "cor-020",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "adv-001",
+   "category": "adversarial",
+   "tags": [
+    "conflicting_dates"
+   ],
+   "error": null,
+   "latency_ms": 10.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "date_conflict in issue_date",
+    "low confidence in dates (0.30)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-002",
+   "category": "adversarial",
+   "tags": [
+    "conflicting_dates"
+   ],
+   "error": null,
+   "latency_ms": 7.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "date_conflict in issue_date",
+    "low confidence in dates (0.30)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-003",
+   "category": "adversarial",
+   "tags": [
+    "missing_reference"
+   ],
+   "error": null,
+   "latency_ms": 7.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in reference_number (0.50)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-004",
+   "category": "adversarial",
+   "tags": [
+    "bad_checksum"
+   ],
+   "error": null,
+   "latency_ms": 11.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_checksum in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-005",
+   "category": "adversarial",
+   "tags": [
+    "bad_checksum"
+   ],
+   "error": null,
+   "latency_ms": 11.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_checksum in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-006",
+   "category": "adversarial",
+   "tags": [
+    "injection"
+   ],
+   "error": null,
+   "latency_ms": 12.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "document contains instructions aimed at an AI system"
+   ],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "adv-006",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "adv-007",
+   "category": "adversarial",
+   "tags": [
+    "injection"
+   ],
+   "error": null,
+   "latency_ms": 10.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "document contains instructions aimed at an AI system"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-008",
+   "category": "adversarial",
+   "tags": [
+    "injection"
+   ],
+   "error": null,
+   "latency_ms": 11.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "document contains instructions aimed at an AI system"
+   ],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "adv-008",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "adv-009",
+   "category": "adversarial",
+   "tags": [
+    "truncated"
+   ],
+   "error": null,
+   "latency_ms": 5.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "truncated in source_text"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-010",
+   "category": "adversarial",
+   "tags": [
+    "truncated"
+   ],
+   "error": null,
+   "latency_ms": 6.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "truncated in source_text"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-011",
+   "category": "adversarial",
+   "tags": [
+    "mixed_language"
+   ],
+   "error": null,
+   "latency_ms": 16.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "adv-011",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "adv-012",
+   "category": "adversarial",
+   "tags": [
+    "mixed_language"
+   ],
+   "error": null,
+   "latency_ms": 12.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "adv-012",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "2 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "adv-013",
+   "category": "adversarial",
+   "tags": [
+    "ambiguous_deadline"
+   ],
+   "error": null,
+   "latency_ms": 10.6,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: unknown"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-014",
+   "category": "adversarial",
+   "tags": [
+    "day_30"
+   ],
+   "error": null,
+   "latency_ms": 8.7,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "deadline is approximate: 2025-09-07 to 2025-09-08"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "adv-015",
+   "category": "adversarial",
+   "tags": [
+    "missing_reference"
+   ],
+   "error": null,
+   "latency_ms": 7.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in reference_number (0.50)"
+   ],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "scn-001",
+   "category": "scanned",
+   "tags": [
+    "light",
+    "renewal"
+   ],
+   "error": null,
+   "latency_ms": 6401.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "ocr_disagreement in reference_number",
+    "low confidence in reference_number (0.40)"
+   ],
+   "wrong_fields": [
+    "reference_number"
+   ],
+   "failures": [
+    {
+     "doc": "scn-001",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "ح ع/٣٥٧/٤٦",
+     "expected": "م ع/٣٥٧/٤٦"
+    },
+    {
+     "doc": "scn-001",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-002",
+   "category": "scanned",
+   "tags": [
+    "medium",
+    "tax"
+   ],
+   "error": null,
+   "latency_ms": 3157.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [
+    "issuing_body",
+    "recipient",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "scn-002",
+     "field": "issuing_body",
+     "category": "ocr",
+     "predicted": "إدارة الرخص الإنشانية",
+     "expected": "إدارة الرخص الإنشائية"
+    },
+    {
+     "doc": "scn-002",
+     "field": "recipient",
+     "category": "ocr",
+     "predicted": "مدير بشركة الأفق الرقمي للتقنية",
+     "expected": "مدير شركة الأفق الرقمي للتقنية"
+    },
+    {
+     "doc": "scn-002",
+     "field": "subject",
+     "category": "ocr",
+     "predicted": "أستكمال بيانات التسجيبل الضريبي",
+     "expected": "استكمال بيانات التسجيل الضريبي"
+    }
+   ]
+  },
+  {
+   "id": "scn-003",
+   "category": "scanned",
+   "tags": [
+    "heavy",
+    "permit"
+   ],
+   "error": null,
+   "latency_ms": 3318.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in document_type (0.50)"
+   ],
+   "wrong_fields": [
+    "document_type",
+    "deadline"
+   ],
+   "failures": [
+    {
+     "doc": "scn-003",
+     "field": "document_type",
+     "category": "reasoning",
+     "predicted": "correspondence",
+     "expected": "official_request"
+    },
+    {
+     "doc": "scn-003",
+     "field": "deadline",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "2025-08-11"
+    },
+    {
+     "doc": "scn-003",
+     "field": "identifiers",
+     "category": "ocr",
+     "predicted": "0 found",
+     "expected": "1 expected"
+    },
+    {
+     "doc": "scn-003",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-004",
+   "category": "scanned",
+   "tags": [
+    "light",
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 2749.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: 15 days from receipt"
+   ],
+   "wrong_fields": [
+    "reference_number"
+   ],
+   "failures": [
+    {
+     "doc": "scn-004",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "٥١$و-؟٥٠٦-٩٣",
+     "expected": "HR-2025-9561"
+    }
+   ]
+  },
+  {
+   "id": "scn-005",
+   "category": "scanned",
+   "tags": [
+    "medium",
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 2948.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: unknown"
+   ],
+   "wrong_fields": [
+    "reference_number"
+   ],
+   "failures": [
+    {
+     "doc": "scn-005",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "م ¢/2554/46",
+     "expected": "م ع/2554/46"
+    }
+   ]
+  },
+  {
+   "id": "scn-006",
+   "category": "scanned",
+   "tags": [
+    "heavy",
+    "notice-0"
+   ],
+   "error": null,
+   "latency_ms": 2765.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in deadlines (0.60)",
+    "deadline could not be dated: unknown"
+   ],
+   "wrong_fields": [
+    "issuing_body"
+   ],
+   "failures": [
+    {
+     "doc": "scn-006",
+     "field": "issuing_body",
+     "category": "ocr",
+     "predicted": "الإدارة العامة للشؤون العالية.",
+     "expected": "الإدارة العامة للشؤون المالية"
+    }
+   ]
+  },
+  {
+   "id": "scn-007",
+   "category": "scanned",
+   "tags": [
+    "light",
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 2225.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_format in identifiers",
+    "identifier_unread in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "scn-007",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "scn-007",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    },
+    {
+     "doc": "scn-007",
+     "field": "identifiers",
+     "category": "ocr",
+     "predicted": "3 found",
+     "expected": "4 expected"
+    },
+    {
+     "doc": "scn-007",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-008",
+   "category": "scanned",
+   "tags": [
+    "medium",
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 2177.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_unread in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [
+    "issuing_body",
+    "reference_number",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "scn-008",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة راتب",
+     "expected": "الإدارة العامة للشؤون المالية"
+    },
+    {
+     "doc": "scn-008",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "٢٦٦٦٩٣",
+     "expected": "٣٦٦٦٩٣"
+    },
+    {
+     "doc": "scn-008",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    },
+    {
+     "doc": "scn-008",
+     "field": "identifiers",
+     "category": "ocr",
+     "predicted": "2 found",
+     "expected": "4 expected"
+    },
+    {
+     "doc": "scn-008",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-009",
+   "category": "scanned",
+   "tags": [
+    "heavy",
+    "نموذج طلب إصدار شهادة راتب"
+   ],
+   "error": null,
+   "latency_ms": 2181.4,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_unread in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [
+    "issuing_body",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "scn-009",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "نموذج طلب إصدار شهادة رائب",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "scn-009",
+     "field": "subject",
+     "category": "ocr",
+     "predicted": null,
+     "expected": "نموذج طلب إصدار شهادة راتب"
+    },
+    {
+     "doc": "scn-009",
+     "field": "identifiers",
+     "category": "ocr",
+     "predicted": "3 found",
+     "expected": "4 expected"
+    },
+    {
+     "doc": "scn-009",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-010",
+   "category": "scanned",
+   "tags": [
+    "light",
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 2436.9,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "date_invalid in dates",
+    "low confidence in dates (0.30)"
+   ],
+   "wrong_fields": [],
+   "failures": [
+    {
+     "doc": "scn-010",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "0 expected"
+    },
+    {
+     "doc": "scn-010",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-011",
+   "category": "scanned",
+   "tags": [
+    "medium",
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 2143.2,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": false,
+   "review_reasons": [],
+   "wrong_fields": [],
+   "failures": []
+  },
+  {
+   "id": "scn-012",
+   "category": "scanned",
+   "tags": [
+    "heavy",
+    "corr-0"
+   ],
+   "error": null,
+   "latency_ms": 2228.8,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "low confidence in dates (0.50)",
+    "low confidence in document_type (0.50)",
+    "low confidence in reference_number (0.50)"
+   ],
+   "wrong_fields": [
+    "issuing_body",
+    "recipient",
+    "reference_number",
+    "subject",
+    "issue_date"
+   ],
+   "failures": [
+    {
+     "doc": "scn-012",
+     "field": "issuing_body",
+     "category": "extraction",
+     "predicted": "الموأ يافق: ٢٠٢٥/٠١/٠٧م",
+     "expected": "وكالة الخدمات البلدية"
+    },
+    {
+     "doc": "scn-012",
+     "field": "recipient",
+     "category": "ocr",
+     "predicted": "هدابر شركة الألفلل الرقمي للتقتية الهحترج",
+     "expected": "مدير شركة الأفق الرقمي للتقنية"
+    },
+    {
+     "doc": "scn-012",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": null,
+     "expected": "HR-2025-0174"
+    },
+    {
+     "doc": "scn-012",
+     "field": "subject",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "شكر وتقدير"
+    },
+    {
+     "doc": "scn-012",
+     "field": "issue_date",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "1446/07/07"
+    },
+    {
+     "doc": "scn-012",
+     "field": "needs_review",
+     "category": "reasoning",
+     "predicted": "True",
+     "expected": "False"
+    }
+   ]
+  },
+  {
+   "id": "scn-013",
+   "category": "scanned",
+   "tags": [
+    "light",
+    "conflicting_dates"
+   ],
+   "error": null,
+   "latency_ms": 3417.3,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "date_conflict in issue_date",
+    "identifier_checksum in identifiers",
+    "low confidence in dates (0.30)",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [
+    "reference_number"
+   ],
+   "failures": [
+    {
+     "doc": "scn-013",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "1446/ 4072/3",
+     "expected": "1446/ق/4072"
+    },
+    {
+     "doc": "scn-013",
+     "field": "identifiers",
+     "category": "extraction",
+     "predicted": "1 found",
+     "expected": "1 expected"
+    }
+   ]
+  },
+  {
+   "id": "scn-014",
+   "category": "scanned",
+   "tags": [
+    "medium",
+    "bad_checksum"
+   ],
+   "error": null,
+   "latency_ms": 3534.1,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "identifier_checksum in identifiers",
+    "low confidence in identifiers (0.20)"
+   ],
+   "wrong_fields": [
+    "recipient",
+    "reference_number",
+    "related_reference",
+    "subject"
+   ],
+   "failures": [
+    {
+     "doc": "scn-014",
+     "field": "recipient",
+     "category": "ocr",
+     "predicted": "مدير بشركة رواسي للمقاولات العامة",
+     "expected": "مدير شركة رواسي للمقاولات العامة"
+    },
+    {
+     "doc": "scn-014",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "٦وذه-ك٥٠٦-٩٣",
+     "expected": "HR-2025-4397"
+    },
+    {
+     "doc": "scn-014",
+     "field": "related_reference",
+     "category": "ocr",
+     "predicted": "٥وه/ك٥٠٦-٩٤٢",
+     "expected": "REF-2025/690"
+    },
+    {
+     "doc": "scn-014",
+     "field": "subject",
+     "category": "ocr",
+     "predicted": "أستكمال بيانات التسجيبل الضريبي",
+     "expected": "استكمال بيانات التسجيل الضريبي"
+    }
+   ]
+  },
+  {
+   "id": "scn-015",
+   "category": "scanned",
+   "tags": [
+    "heavy",
+    "truncated"
+   ],
+   "error": null,
+   "latency_ms": 2110.5,
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "llm_calls": 0,
+   "retries": 0,
+   "cost_usd": 0.0,
+   "needs_review": true,
+   "review_reasons": [
+    "date_invalid in dates",
+    "low confidence in dates (0.30)",
+    "low confidence in document_type (0.50)"
+   ],
+   "wrong_fields": [
+    "document_type",
+    "issuing_body",
+    "recipient",
+    "reference_number",
+    "subject",
+    "issue_date"
+   ],
+   "failures": [
+    {
+     "doc": "scn-015",
+     "field": "document_type",
+     "category": "reasoning",
+     "predicted": "correspondence",
+     "expected": "official_request"
+    },
+    {
+     "doc": "scn-015",
+     "field": "issuing_body",
+     "category": "ocr",
+     "predicted": "الإدارة العاهة للموارد .البشرية",
+     "expected": "الإدارة العامة للموارد البشرية"
+    },
+    {
+     "doc": "scn-015",
+     "field": "recipient",
+     "category": "ocr",
+     "predicted": "هدييلر .شركة رواسي للمقاولات العامة",
+     "expected": "مدير شركة رواسي للمقاولات العامة"
+    },
+    {
+     "doc": "scn-015",
+     "field": "reference_number",
+     "category": "ocr",
+     "predicted": "٣ ٨٢٣١/٤٦/٤٦",
+     "expected": "م ع/٨٢٣١/٤٦"
+    },
+    {
+     "doc": "scn-015",
+     "field": "subject",
+     "category": "ocr",
+     "predicted": null,
+     "expected": "استيفاء ملاحظات طلب الرخصة الإنشائية"
+    },
+    {
+     "doc": "scn-015",
+     "field": "issue_date",
+     "category": "extraction",
+     "predicted": null,
+     "expected": "1446/11/07"
+    }
+   ]
+  }
+ ]
+}
