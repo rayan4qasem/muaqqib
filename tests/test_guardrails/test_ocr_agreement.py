@@ -60,3 +60,11 @@ def test_a_reference_is_judged_on_its_digits_and_a_short_count_on_its_words() ->
     assert support("خلال (١٥", readings) == 2
     assert support("خلال (١٦", readings) == 0
     assert support("م ع/٣٥٨/٤٦", readings) == 0
+
+
+def test_a_value_with_ocr_garbage_symbols_is_unconfirmed_even_if_every_reading_has_it() -> None:
+    readings = ["الرقم: </47/9160", "الرقم: </47/9160"]
+    assert unconfirmed_fields({"reference_number": ["</47/9160"]}, readings).found
+    assert not unconfirmed_fields(
+        {"reference_number": ["HR-2025-0042"]}, ["HR-2025-0042"] * 2
+    ).found

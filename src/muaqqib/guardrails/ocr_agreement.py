@@ -10,7 +10,8 @@ This module is the model-free cross-check. Every value an action could depend on
 (the reference number, the dates, the counted deadline, every identifier without a
 checksum) is looked up in each engine's own reading of the page. A value that too
 few readings contain is reported as unconfirmed, and validation sends the document
-to a person.
+to a person. So is a value holding a symbol no such value is written with (``<``,
+``$``, ``¢``): OCR puts those where it could not read a letter.
 
 Only readings that can read the value's digits get a vote. Tesseract turns
 Arabic-Indic digits into Western noise and the Arabic models do the reverse, so a
@@ -45,6 +46,9 @@ MIN_VALUE_CHARS: Final = 4
 """Shorter values (a lone day number) match by chance; they are not judged."""
 _NOT_ALNUM: Final = re.compile(r"[^0-9a-z\u0621-\u064a]")
 _ARABIC_LETTERS: Final = re.compile(r"[\u0621-\u064a]")
+# Symbols no reference, date or identifier is written with; OCR puts them where it
+# could not read a letter (``</47/9160`` for ``ت/47/9160``).
+_GARBLE: Final = re.compile(r"[<>$¢£€§©®°±|\\^~?؟+&%*@#«»“”\"]")
 _SCRIPTS: Final = {
     "indic": (re.compile(r"[٠-٩۰-۹]"), re.compile(r"[٠-٩۰-۹]{4,}")),
     "western": (re.compile(r"[0-9]"), re.compile(r"[0-9]{4,}")),
@@ -142,7 +146,8 @@ def unconfirmed_fields(
             if len(squash(raw)) < MIN_VALUE_CHARS:
                 continue
             eligible = voters(raw, pages)
-            if support(raw, eligible) < min(min_support, len(eligible)):
+            garbled = _GARBLE.search(raw) is not None
+            if garbled or support(raw, eligible) < min(min_support, len(eligible)):
                 fields.append(field)
                 found.append(raw.strip())
     return AgreementCheck(tuple(fields), tuple(found))
