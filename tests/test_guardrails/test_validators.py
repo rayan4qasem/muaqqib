@@ -268,3 +268,17 @@ def test_garbled_identifier_field_escalates() -> None:
     assert doc.confidence["identifiers"] <= 0.2
     assert doc.needs_review
     assert "identifier_unread in identifiers" in doc.review_reasons
+
+
+def test_ocr_warning_escalates_and_caps_the_reference() -> None:
+    payload = ExtractionPayload.model_validate(payload_dict())
+    doc = validate_payload(
+        payload,
+        source=SOURCE,
+        source_text=LETTER,
+        extractor="test",
+        ocr_warnings=("OCR engines read different letters in the reference number",),
+    )
+    assert "ocr_disagreement" in _codes(doc)
+    assert doc.confidence["reference_number"] <= 0.4
+    assert "ocr_disagreement in reference_number" in doc.review_reasons

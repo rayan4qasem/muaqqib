@@ -25,6 +25,7 @@ from muaqqib.extraction.base import Extractor
 from muaqqib.extraction.claude import ClaudeExtractor
 from muaqqib.extraction.rules import RuleExtractor
 from muaqqib.guardrails.confidence import ConfidenceGate
+from muaqqib.ingest.arabic_ocr import OnnxArabicOcr, RoutedOcr
 from muaqqib.ingest.loader import LoadedDocument, load_bytes, load_document
 from muaqqib.ingest.ocr import ClaudeVisionOcr, OcrEngine, TesseractOcr
 from muaqqib.llm import AnthropicClient, BudgetedClient, LLMClient, TokenBudget
@@ -32,7 +33,7 @@ from muaqqib.observability.langfuse import make_tracer
 from muaqqib.storage.db import Store
 from muaqqib.tools.registry import ToolOutcome
 
-OcrChoice = Literal["auto", "claude", "tesseract"]
+OcrChoice = Literal["auto", "claude", "tesseract", "arabic"]
 
 
 def _continue_or_report(next_node: str) -> Any:
@@ -146,6 +147,8 @@ def make_deps(
     engine: OcrEngine = (
         ClaudeVisionOcr(budgeted, settings.model)
         if budgeted is not None and (ocr == "claude" or (ocr == "auto" and wants_model))
+        else RoutedOcr()
+        if ocr == "arabic" or (ocr == "auto" and OnnxArabicOcr.available())
         else TesseractOcr()
     )
     return AgentDeps(

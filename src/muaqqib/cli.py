@@ -52,17 +52,21 @@ RulesOpt = Annotated[
         show_default=False,
     ),
 ]
-OcrOpt = Annotated[str, typer.Option(help="OCR engine for scans: auto, claude or tesseract.")]
+OcrOpt = Annotated[
+    str, typer.Option(help="OCR engine for scans: auto, claude, tesseract or arabic.")
+]
 
 
-def _ocr(value: str) -> Literal["auto", "claude", "tesseract"]:
+def _ocr(value: str) -> Literal["auto", "claude", "tesseract", "arabic"]:
     if value == "claude":
         return "claude"
     if value == "tesseract":
         return "tesseract"
+    if value == "arabic":
+        return "arabic"
     if value == "auto":
         return "auto"
-    raise typer.BadParameter("must be auto, claude or tesseract", param_hint="--ocr")
+    raise typer.BadParameter("must be auto, claude, tesseract or arabic", param_hint="--ocr")
 
 
 def _store(no_store: bool) -> Store | None:

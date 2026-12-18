@@ -50,6 +50,8 @@ class OcrResult:
     latency_ms: float
     model: str | None = None
     prompt: str | None = None
+    warnings: tuple[str, ...] = ()
+    """Problems the engine noticed in its own reading, such as two engines disagreeing."""
 
 
 class OcrEngine(Protocol):

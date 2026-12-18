@@ -581,7 +581,8 @@ Roughly six weeks part-time. **Each phase ends with something that works.** Neve
 git clone https://github.com/rayan4qasem/muaqqib.git
 cd muaqqib
 
-uv sync                                # add --extra langfuse for tracing
+uv sync                                # add --extra langfuse for tracing,
+                                       # --extra ocr-arabic for Arabic-trained OCR
 
 cp .env.example .env
 # set ANTHROPIC_API_KEY (optional: without it everything runs on the rule-based
@@ -600,6 +601,7 @@ uv run muaqqib runs                                                   # earlier 
 # Evals (Phase 3). Without a key this runs the rules + Tesseract baseline.
 uv run python evals/run_eval.py --dataset evals/dataset --out evals/results
 uv run python evals/run_eval.py --extractor claude --ocr claude --token-multiplier
+uv run --extra ocr-arabic python evals/run_eval.py --ocr arabic   # Tesseract + Arabic models
 
 # MCP server (stdio)
 uv run muaqqib mcp                     # or: uv run python -m muaqqib.mcp_server

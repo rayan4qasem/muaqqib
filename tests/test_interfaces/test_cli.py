@@ -80,7 +80,8 @@ def test_extract_and_errors(tmp_path: Path) -> None:
 def test_ocr_choices_parse() -> None:
     from muaqqib.cli import _ocr
 
-    assert [_ocr(v) for v in ("auto", "claude", "tesseract")] == ["auto", "claude", "tesseract"]
+    choices = ("auto", "claude", "tesseract", "arabic")
+    assert [_ocr(v) for v in choices] == list(choices)
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])

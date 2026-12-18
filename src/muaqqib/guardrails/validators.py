@@ -28,7 +28,7 @@ and against the source text itself:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Final
@@ -384,13 +384,17 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     prompt: str | None = None,
     model: str | None = None,
     review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
+    ocr_warnings: Sequence[str] = (),
 ) -> ExtractedDocument:
     """Validate a schema-valid payload against the arabic module and its source text.
 
     Never raises for bad content: every problem becomes a :class:`ValidationIssue`
-    and, where it matters, a reason for human review.
+    and, where it matters, a reason for human review. ``ocr_warnings`` are what the
+    OCR engine noticed in its own reading; each one sends the document to a person.
     """
     out = _Collector()
+    for warning in ocr_warnings:
+        out.add("ocr_disagreement", "reference_number", warning, Severity.ERROR)
     reference = _check_text_field("reference_number", payload.reference_number, source_text, out)
     related = _check_text_field("related_reference", payload.related_reference, source_text, out)
     issuing_body = _check_text_field("issuing_body", payload.issuing_body, source_text, out)

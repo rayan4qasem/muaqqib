@@ -1,0 +1,174 @@
+"""Arabic OCR routing (README section 5.7).
+
+The transcriptions are real Tesseract and mawshor output from the scanned evals:
+scn-001 (Arabic-Indic digits, reference letters misread by mawshor) and scn-011
+(Western digits, which mawshor mangles). No test loads a model.
+"""
+
+from dataclasses import dataclass
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from muaqqib.ingest.arabic_ocr import (
+    INSTALL_HINT,
+    OnnxArabicOcr,
+    RoutedOcr,
+    Word,
+    order_line,
+    pick_transcription,
+    reference_disagreement,
+    reference_letters,
+)
+from muaqqib.ingest.loader import LoadedDocument, load_bytes
+from muaqqib.ingest.ocr import OcrError, OcrResult
+from muaqqib.llm import Usage
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+
+TESSERACT_001 = "الإدارة العامة للتراخيص التجارية\nالرقم: م ع/7؟//ا0؟\nالموافق: ١1/7-/70١ام"
+ARABIC_001 = "الإدارة العامة للتراخيص التجارية\nالرقم: ح ع/٣٥٧/٤٦\nالتاريخ: ١٤٤٦/٠٧/٢١ه"
+TESSERACT_011 = "الرقم: م ع/6761/47\nالتاريخ: 1447/07/15ه"
+ARABIC_011 = "الرقم: مع//١/٩٦/ه\nالتاريخ: ٩٩٨٦/٥٦/١٤ه"
+
+
+def test_words_read_right_to_left_but_numbers_keep_their_order() -> None:
+    # 370450378408943 printed in groups: the first group is the leftmost.
+    line = [
+        Word("٣٧٠٤٥", 0.30),
+        Word("٠٣٧٨٤", 0.42),
+        Word("٠٨٩٤٣", 0.54),
+        Word("الضريبي:", 0.70),
+        Word("الرقم", 0.85),
+    ]
+    assert order_line(line) == "الرقم الضريبي: ٣٧٠٤٥ ٠٣٧٨٤ ٠٨٩٤٣"
+
+
+def test_latin_run_between_arabic_words_stays_left_to_right() -> None:
+    line = [Word("المحترم", 0.1), Word("2025", 0.4), Word("HR", 0.3), Word("الرقم:", 0.8)]
+    assert order_line(line) == "الرقم: HR 2025 المحترم"
+    assert order_line([]) == ""
+
+
+def test_arabic_indic_page_goes_to_the_arabic_models() -> None:
+    assert pick_transcription(TESSERACT_001, ARABIC_001) == ARABIC_001
+
+
+def test_western_digit_page_stays_with_tesseract() -> None:
+    assert pick_transcription(TESSERACT_011, ARABIC_011) == TESSERACT_011
+    assert pick_transcription("بدون أرقام", "بدون أرقام أيضاً") == "بدون أرقام"
+
+
+@pytest.mark.parametrize(
+    ("text", "letters"),
+    [
+        (ARABIC_001, "حع"),
+        (TESSERACT_001, "مع"),
+        (TESSERACT_011, "مع"),
+        ("الرقم: ت/٤٦/٢٦٤٧", "ت"),
+        ("الرقم: HR-2025-9561", "HR"),
+        ("الرقم: ٣٦٦٦٩٣", ""),
+        # Other numbered fields are not the reference.
+        ("الرقم الضريبي: 370450378408943\nرقم الهوية: 1509771091", None),
+        ("الإدارة العامة للتحول الرقمي", None),
+    ],
+)
+def test_reference_letters(text: str, letters: str | None) -> None:
+    assert reference_letters(text) == letters
+
+
+def test_disagreement_needs_letters_from_both_engines() -> None:
+    warning = reference_disagreement(TESSERACT_001, ARABIC_001)
+    assert warning is not None
+    assert "'مع'" in warning
+    assert "'حع'" in warning
+    assert reference_disagreement(TESSERACT_011, ARABIC_011) is None
+    assert reference_disagreement("الرقم: م ع/٢٥٥٤", "الرقم: ٣٦٦٦٩٣") is None
+
+
+@dataclass
+class _Fixed:
+    name: str
+    text: str
+
+    def transcribe(self, document: LoadedDocument) -> OcrResult:
+        return OcrResult(self.text, self.name, Usage(), 100.0)
+
+
+def test_router_keeps_the_better_page_and_reports_the_disagreement() -> None:
+    engine = RoutedOcr(_Fixed("tesseract", TESSERACT_001), _Fixed("arabic", ARABIC_001))
+    result = engine.transcribe(load_bytes(PNG, "scan.png"))
+    assert result.text == ARABIC_001
+    assert result.engine == "routed-tesseract+arabic"
+    assert result.latency_ms == 200.0
+    assert len(result.warnings) == 1
+
+
+def test_router_without_disagreement_has_no_warnings() -> None:
+    engine = RoutedOcr(_Fixed("tesseract", TESSERACT_011), _Fixed("arabic", ARABIC_011))
+    result = engine.transcribe(load_bytes(PNG, "scan.png"))
+    assert result.text == TESSERACT_011
+    assert result.warnings == ()
+
+
+def test_router_defaults_to_tesseract_and_the_arabic_models() -> None:
+    assert RoutedOcr().name == "routed-tesseract-ara+eng+onnxtr-arabic"
+
+
+def _page(*lines: list[tuple[str, float]]) -> SimpleNamespace:
+    words = [
+        SimpleNamespace(lines=[SimpleNamespace(words=[_word(t, x) for t, x in line])])
+        for line in lines
+    ]
+    return SimpleNamespace(blocks=words)
+
+
+def _word(text: str, left: float) -> SimpleNamespace:
+    return SimpleNamespace(value=text, geometry=((left, 0.1), (left + 0.1, 0.12)))
+
+
+def test_arabic_engine_orders_each_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    pages = [
+        _page([("السعودية", 0.3), ("العربية", 0.5), ("المملكة", 0.7)]),
+        _page([("ع/٣٥٧/٤٦", 0.4), ("م", 0.55), ("الرقم:", 0.7)]),
+    ]
+    seen: list[Any] = []
+
+    def predictor(images: Any) -> SimpleNamespace:
+        seen.append(images)
+        return SimpleNamespace(pages=pages)
+
+    monkeypatch.setattr("muaqqib.ingest.arabic_ocr._page_images", lambda doc: ["page"])
+    engine = OnnxArabicOcr()
+    engine._predictor = predictor  # type: ignore[assignment]
+    result = engine.transcribe(load_bytes(PNG, "scan.png"))
+    assert result.text == "المملكة العربية السعودية\n\f\nالرقم: م ع/٣٥٧/٤٦"
+    assert result.engine == "onnxtr-arabic"
+    assert seen == [["page"]]
+
+
+def test_arabic_engine_rejects_text() -> None:
+    with pytest.raises(OcrError, match="do not need OCR"):
+        OnnxArabicOcr().transcribe(load_bytes("الرقم: ٤٧".encode(), "letter.txt"))
+
+
+def test_missing_extra_is_a_clear_ocr_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+
+    real_import = builtins.__import__
+
+    def no_onnxtr(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name.startswith("onnxtr"):
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_onnxtr)
+    assert not OnnxArabicOcr.available()
+    with pytest.raises(OcrError, match="ocr-arabic"):
+        OnnxArabicOcr().transcribe(load_bytes(PNG, "scan.png"))
+    from muaqqib.ingest.arabic_ocr import _page_images
+
+    with pytest.raises(OcrError) as caught:
+        _page_images(load_bytes(PNG, "scan.png"))
+    assert str(caught.value) == INSTALL_HINT
