@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any, Final
 from muaqqib.arabic.normalize import normalize_for_matching
 from muaqqib.ingest.loader import LoadedDocument, SourceKind, load_bytes
 from muaqqib.ingest.ocr import OcrEngine, OcrError, OcrResult, TesseractOcr
+from muaqqib.ingest.ocr_lexicon import correct_text
 from muaqqib.ingest.ocr_repair import (
     align_lines,
     repair_ibans,
@@ -253,9 +254,10 @@ def _fuse_all(tesseract: str, arabic: str, english: str, arabic_only: str, enlar
     fused = repair_ibans(fused, [r for r in (english, tesseract) if r.strip()])
     if arabic_only.strip():
         fused = restore_arabic_letters(fused, arabic_only)
-    return restore_reference_prefix(
+    fused = restore_reference_prefix(
         fused, [r for r in (arabic_only, enlarged, tesseract) if r.strip()]
     )
+    return correct_text(fused)
 
 
 def fuse_readings(readings: Readings) -> str:
@@ -265,7 +267,9 @@ def fuse_readings(readings: Readings) -> str:
     extra Tesseract runs repair its known slips (:mod:`muaqqib.ingest.ocr_repair`):
     the enlarged reading votes on Tesseract's words, the English reading restores
     Latin identifiers, IBANs are rebuilt only when the mod-97 check passes, and the
-    Arabic-only reading restores letters read as Latin symbols. Pages are merged
+    Arabic-only reading restores letters read as Latin symbols, and dots lost on
+    common administrative words are put back from a word list
+    (:mod:`muaqqib.ingest.ocr_lexicon`). Pages are merged
     one by one; if the main engines found a different number of pages, the better
     whole transcription is kept instead.
 
