@@ -10,7 +10,7 @@ Configurations are named ``<extractor>-<ocr>``:
     run, or recorded responses for ``--mode replay``.
 ``rules-arabic``
     Rule-based extractor; scans read by Tesseract and mawshor's Arabic models,
-    routed per page. Needs the optional extra: ``uv sync --extra ocr-arabic``.
+    merged word by word. Needs the optional extra: ``uv sync --extra ocr-arabic``.
 ``claude-tesseract`` / ``rules-claude``
     The mixed configurations, to separate OCR quality from extraction quality.
 

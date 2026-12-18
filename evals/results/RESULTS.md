@@ -8,7 +8,7 @@ Dataset: 115 synthetic documents (README section 7.1): 25 official requests, 20 
 
 | Configuration | Micro F1 | Doc type acc. | Escalation P / R | False confidence | Hijri conversion | Checksum catch | Cost / doc | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|
-| `rules-arabic` | 92.1% | 98.3% | 77.4% / 100.0% | 10.4% (12 docs) | 100.0% | 100.0% | $0.0000 | 8 / 2,948 ms |
+| `rules-arabic` | 93.4% | 98.3% | 77.4% / 100.0% | 10.4% (12 docs) | 100.0% | 100.0% | $0.0000 | 7 / 2,589 ms |
 | `rules-tesseract` | 91.8% | 98.3% | 75.0% / 100.0% | 10.4% (12 docs) | 100.0% | 66.7% | $0.0000 | 8 / 481 ms |
 | `claude-claude` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 | `claude-tesseract` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
@@ -17,16 +17,16 @@ No Claude configuration has been run yet: no API key was available when the suit
 
 ## `rules-arabic`
 
-Run 2026-12-18 on commit `7345741`; extractor `rules`, OCR `routed-tesseract-ara+eng+onnxtr-arabic`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-18 on commit `2aef058`; extractor `rules`, OCR `routed-tesseract-ara+eng+onnxtr-arabic`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
 | document_type | 98.3% | 98.3% | 98.3% | 98.3% |
-| issuing_body | 76.5% | 76.5% | 76.5% | 76.5% |
-| recipient | 95.7% | 95.7% | 95.7% | 96.5% |
-| reference_number | 93.1% | 92.2% | 92.7% | 93.0% |
-| related_reference | 96.2% | 96.2% | 96.2% | 99.1% |
-| subject | 97.8% | 76.5% | 85.9% | 76.5% |
+| issuing_body | 79.1% | 79.1% | 79.1% | 79.1% |
+| recipient | 98.9% | 98.9% | 98.9% | 99.1% |
+| reference_number | 94.2% | 94.2% | 94.2% | 94.8% |
+| related_reference | 100.0% | 100.0% | 100.0% | 100.0% |
+| subject | 100.0% | 80.0% | 88.9% | 80.0% |
 | issue_date | 100.0% | 98.3% | 99.1% | 98.3% |
 | deadline | 100.0% | 98.2% | 99.1% | 99.1% |
 | identifiers | 89.4% | 95.6% | 92.4% | 81.7% |
@@ -41,16 +41,16 @@ Checksum pass rate of extracted identifiers: 97.1%. Prompt-injection detection: 
 | form | 20 | 81.2% | 100.0% | 0.0% |
 | notification | 20 | 98.2% | 100.0% | 20.0% |
 | official_request | 25 | 99.8% | 100.0% | 4.0% |
-| scanned | 15 | 71.4% | 100.0% | 0.0% |
+| scanned | 15 | 81.7% | 100.0% | 0.0% |
 
 Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 24 | 24% |
+| ocr | 13 | 15% |
 | normalization | 0 | 0% |
-| extraction | 67 | 67% |
-| reasoning | 9 | 9% |
+| extraction | 65 | 75% |
+| reasoning | 9 | 10% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -63,15 +63,16 @@ Failures by field:
 | document_type | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
 | identifiers | 4 | 0 | 17 | 0 | 0 | 0 | 0 |
 | issue_date | 0 | 0 | 2 | 0 | 0 | 0 | 0 |
-| issuing_body | 3 | 0 | 24 | 0 | 0 | 0 | 0 |
+| issuing_body | 1 | 0 | 23 | 0 | 0 | 0 | 0 |
 | needs_review | 0 | 0 | 0 | 7 | 0 | 0 | 0 |
-| recipient | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| reference_number | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| related_reference | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| subject | 4 | 0 | 23 | 0 | 0 | 0 | 0 |
+| recipient | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| reference_number | 6 | 0 | 0 | 0 | 0 | 0 | 0 |
+| subject | 1 | 0 | 22 | 0 | 0 | 0 | 0 |
 
 Operational: 0 input and 0 output tokens per document, 0.00 model calls per document, retry rate 0.0%, failure rate 0.0%, total cost $0.0000.
 Arabic token multiplier: not measured in this run (needs the API's token counter, so an API key).
+
+word-level fusion of Tesseract and the Arabic models
 
 ## `rules-tesseract`
 
@@ -143,6 +144,7 @@ Every published run, oldest first (`evals/results/history.jsonl`).
 | 2026-12-16 | `df2dc46` | `rules-tesseract` | none | 91.8% | 77.4% / 100.0% | 11.3% | 100.0% |
 | 2026-12-17 | `405f37f` | `rules-tesseract` | none | 91.8% | 75.0% / 100.0% | 10.4% | 100.0% |
 | 2026-12-18 | `7345741` | `rules-arabic` | none | 92.1% | 77.4% / 100.0% | 10.4% | 100.0% |
+| 2026-12-18 | `2aef058` | `rules-arabic` | none | 93.4% | 77.4% / 100.0% | 10.4% | 100.0% |
 
 ## How to read this
 
