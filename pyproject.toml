@@ -28,6 +28,11 @@ muaqqib = "muaqqib.cli:main"
 langfuse = [
     "langfuse>=5.3.0",
 ]
+# Arabic-trained OCR (mawshor's models through OnnxTR, CPU). Reads Arabic-Indic
+# digits that Tesseract mangles; see muaqqib.ingest.arabic_ocr.
+ocr-arabic = [
+    "onnxtr[cpu-headless]>=0.10.0",
+]
 
 [build-system]
 requires = ["uv_build>=0.11.32,<0.12.0"]
@@ -76,6 +81,11 @@ warn_unreachable = true
 mypy_path = "src"
 files = ["src", "tests", "evals"]
 plugins = ["pydantic.mypy"]
+
+# The ocr-arabic extra is optional: type-check the same with or without it.
+[[tool.mypy.overrides]]
+module = ["onnxtr", "onnxtr.*"]
+ignore_missing_imports = true
 
 [tool.pydantic-mypy]
 init_forbid_extra = true

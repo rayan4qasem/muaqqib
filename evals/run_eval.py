@@ -8,6 +8,9 @@ Configurations are named ``<extractor>-<ocr>``:
 ``claude-claude``
     Claude extraction and Claude vision OCR. Needs ``ANTHROPIC_API_KEY`` for a live
     run, or recorded responses for ``--mode replay``.
+``rules-arabic``
+    Rule-based extractor; scans read by Tesseract and mawshor's Arabic models,
+    routed per page. Needs the optional extra: ``uv sync --extra ocr-arabic``.
 ``claude-tesseract`` / ``rules-claude``
     The mixed configurations, to separate OCR quality from extraction quality.
 
@@ -48,6 +51,7 @@ from evals.metrics import DocScore, Summary, operational, score_document
 from muaqqib.config import get_settings
 from muaqqib.extraction import ClaudeExtractor, ExtractionError, Extractor, RuleExtractor
 from muaqqib.extraction.pipeline import ExtractionRun, extract_loaded
+from muaqqib.ingest.arabic_ocr import RoutedOcr
 from muaqqib.ingest.loader import UnsupportedDocumentError, load_document
 from muaqqib.ingest.ocr import ClaudeVisionOcr, OcrEngine, OcrError, TesseractOcr
 from muaqqib.llm import (
@@ -568,7 +572,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--dataset", type=Path, default=DATASET)
     parser.add_argument("--out", type=Path, default=RESULTS)
     parser.add_argument("--extractor", choices=["rules", "claude"], default="rules")
-    parser.add_argument("--ocr", choices=["tesseract", "claude"], default="tesseract")
+    parser.add_argument("--ocr", choices=["tesseract", "claude", "arabic"], default="tesseract")
     parser.add_argument(
         "--mode",
         choices=["live", "record", "replay"],
@@ -609,7 +613,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         ClaudeExtractor(client, model) if client and args.extractor == "claude" else RuleExtractor()
     )
     ocr: OcrEngine = (
-        ClaudeVisionOcr(client, model) if client and args.ocr == "claude" else TesseractOcr()
+        ClaudeVisionOcr(client, model)
+        if client and args.ocr == "claude"
+        else RoutedOcr()
+        if args.ocr == "arabic"
+        else TesseractOcr()
     )
     labels = load_labels(args.dataset)[: args.limit]
     records = []

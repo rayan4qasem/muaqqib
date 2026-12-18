@@ -141,6 +141,7 @@ class AgentNodes:
             prompt=output.prompt,
             model=output.model,
             review_threshold=self.deps.gate.threshold,
+            ocr_warnings=ocr.warnings if ocr else (),
         )
         step = llm_step(
             "extract",

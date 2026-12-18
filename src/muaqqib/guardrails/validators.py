@@ -14,6 +14,9 @@ and against the source text itself:
   OCR or the model misread a digit.
 * **Confidence** reported by the model is capped wherever validation found a
   problem, and anything below the review threshold sends the document to a person.
+* **Unread identifiers.** A line that names an identifier field and carries digits
+  must yield an identifier (:mod:`muaqqib.guardrails.unread_identifiers`): OCR that
+  garbles an IBAN past recognition otherwise leaves no trace at all.
 * **Prompt injection.** The source text is scanned for instructions aimed at an AI
   (:mod:`muaqqib.guardrails.injection`) whatever the model said, so a model that
   was persuaded by the letter cannot clear the flag.
@@ -25,7 +28,7 @@ and against the source text itself:
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Final
@@ -54,6 +57,7 @@ from muaqqib.arabic.identifiers import (
 from muaqqib.arabic.normalize import normalize_for_matching
 from muaqqib.guardrails.injection import scan_for_injection
 from muaqqib.guardrails.truncation import scan_for_truncation
+from muaqqib.guardrails.unread_identifiers import scan_for_unread_identifiers
 from muaqqib.schemas.document import (
     DateMention,
     DateRole,
@@ -380,13 +384,17 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     prompt: str | None = None,
     model: str | None = None,
     review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
+    ocr_warnings: Sequence[str] = (),
 ) -> ExtractedDocument:
     """Validate a schema-valid payload against the arabic module and its source text.
 
     Never raises for bad content: every problem becomes a :class:`ValidationIssue`
-    and, where it matters, a reason for human review.
+    and, where it matters, a reason for human review. ``ocr_warnings`` are what the
+    OCR engine noticed in its own reading; each one sends the document to a person.
     """
     out = _Collector()
+    for warning in ocr_warnings:
+        out.add("ocr_disagreement", "reference_number", warning, Severity.ERROR)
     reference = _check_text_field("reference_number", payload.reference_number, source_text, out)
     related = _check_text_field("related_reference", payload.related_reference, source_text, out)
     issuing_body = _check_text_field("issuing_body", payload.issuing_body, source_text, out)
@@ -410,6 +418,13 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
         _validate_identifier(m.kind, m.value, f"identifiers[{index}]", source_text, out)
         for index, m in enumerate(payload.identifiers)
     ]
+    unread = (
+        scan_for_unread_identifiers(source_text, (m.value for m in payload.identifiers))
+        if source_text
+        else None
+    )
+    if unread is not None and unread.found:
+        out.add("identifier_unread", "identifiers", unread.describe(), Severity.ERROR)
     confidence = _confidence(payload, out)
 
     # The model's own flag, and a model-free scan that a persuaded model cannot switch off.

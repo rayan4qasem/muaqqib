@@ -16,6 +16,7 @@ from muaqqib.agent.graph import (
 from muaqqib.agent.nodes import AgentDeps
 from muaqqib.config import Settings
 from muaqqib.extraction import ClaudeExtractor, RuleExtractor
+from muaqqib.ingest.arabic_ocr import OnnxArabicOcr, RoutedOcr
 from muaqqib.ingest.loader import LoadedDocument, load_bytes
 from muaqqib.ingest.ocr import ClaudeVisionOcr, OcrResult, TesseractOcr
 from muaqqib.llm import BudgetedClient, TokenBudget, Usage
@@ -159,6 +160,9 @@ def test_scan_without_an_ocr_engine_fails_in_ingest() -> None:
 class _FakeOcr:
     name = "fake-vision"
 
+    def __init__(self, warnings: tuple[str, ...] = ()) -> None:
+        self.warnings = warnings
+
     def transcribe(self, document: LoadedDocument) -> OcrResult:
         return OcrResult(
             LETTER,
@@ -167,6 +171,7 @@ class _FakeOcr:
             900.0,
             model="claude-sonnet-5-5",
             prompt="ocr.v1@test",
+            warnings=self.warnings,
         )
 
 
@@ -208,6 +213,7 @@ def test_graph_compiles_with_the_five_nodes() -> None:
 
 def test_make_deps_picks_engines_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(OnnxArabicOcr, "available", staticmethod(lambda: False))
     no_key = Settings(_env_file=None)
     deps = make_deps(no_key)
     assert isinstance(deps.extractor, RuleExtractor)
@@ -225,6 +231,24 @@ def test_make_deps_picks_engines_from_settings(monkeypatch: pytest.MonkeyPatch) 
     assert isinstance(mixed.ocr, ClaudeVisionOcr)
     keyed = Settings(_env_file=None, ANTHROPIC_API_KEY=SecretStr("sk-test"))
     assert isinstance(make_deps(keyed).extractor, ClaudeExtractor)
+
+
+def test_make_deps_routes_scans_through_the_arabic_models(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    no_key = Settings(_env_file=None)
+    assert isinstance(make_deps(no_key, ocr="arabic").ocr, RoutedOcr)
+    monkeypatch.setattr(OnnxArabicOcr, "available", staticmethod(lambda: True))
+    assert isinstance(make_deps(no_key).ocr, RoutedOcr)
+    assert isinstance(make_deps(no_key, ocr="tesseract").ocr, TesseractOcr)
+
+
+def test_ocr_warnings_send_the_document_to_review() -> None:
+    deps = AgentDeps(extractor=RuleExtractor(), ocr=_FakeOcr(warnings=("قراءتان مختلفتان",)))
+    report = run_agent(load_bytes(PNG, "scan.png"), deps)
+    assert report.document is not None
+    assert "ocr_disagreement in reference_number" in report.document.review_reasons
 
 
 def test_report_serializes_to_json() -> None:

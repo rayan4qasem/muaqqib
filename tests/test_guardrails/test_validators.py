@@ -259,3 +259,26 @@ def test_gregorian_date_outside_the_umm_al_qura_table_is_kept() -> None:
     assert old[0].hijri is None
     assert "hijri_out_of_range" in _codes(doc)
     assert "date_invalid" not in _codes(doc)
+
+
+def test_garbled_identifier_field_escalates() -> None:
+    text = LETTER + "\nرقم الآيبان: ٩٥٤٤٩٩٥٩٥٥٥٩و٨٩٩٩٩٩٩و$٩٩٨٨٩وكهما"
+    doc = _validate(text)
+    assert "identifier_unread" in _codes(doc)
+    assert doc.confidence["identifiers"] <= 0.2
+    assert doc.needs_review
+    assert "identifier_unread in identifiers" in doc.review_reasons
+
+
+def test_ocr_warning_escalates_and_caps_the_reference() -> None:
+    payload = ExtractionPayload.model_validate(payload_dict())
+    doc = validate_payload(
+        payload,
+        source=SOURCE,
+        source_text=LETTER,
+        extractor="test",
+        ocr_warnings=("OCR engines read different letters in the reference number",),
+    )
+    assert "ocr_disagreement" in _codes(doc)
+    assert doc.confidence["reference_number"] <= 0.4
+    assert "ocr_disagreement in reference_number" in doc.review_reasons
