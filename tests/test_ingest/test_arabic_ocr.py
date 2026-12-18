@@ -18,7 +18,6 @@ from muaqqib.ingest.arabic_ocr import (
     Readings,
     RoutedOcr,
     Word,
-    align_lines,
     enlarge,
     fuse_readings,
     fuse_transcriptions,
@@ -29,6 +28,7 @@ from muaqqib.ingest.arabic_ocr import (
 )
 from muaqqib.ingest.loader import LoadedDocument, load_bytes
 from muaqqib.ingest.ocr import OcrError, OcrResult
+from muaqqib.ingest.ocr_repair import align_lines
 from muaqqib.llm import Usage
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
