@@ -84,7 +84,7 @@ plugins = ["pydantic.mypy"]
 
 # The ocr-arabic extra is optional: type-check the same with or without it.
 [[tool.mypy.overrides]]
-module = ["onnxtr", "onnxtr.*"]
+module = ["onnxtr", "onnxtr.*", "PIL", "PIL.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

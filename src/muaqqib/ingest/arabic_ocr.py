@@ -14,7 +14,9 @@ per page, the pair read the Hijri issue date on 14 of 15 scans instead of 6.
   (:func:`fuse_transcriptions`): letters from Tesseract, which spells Arabic words
   better, and numbers from the engine that reads this page's digit script
   (:func:`pick_transcription`). On the scanned evals that halved the character
-  error rate of keeping one engine's text per page (4.1% to 2.0%).
+  error rate of keeping one engine's text per page (4.1% to 2.0%). Three extra
+  Tesseract runs (English only, Arabic only, and an enlarged copy) then repair
+  its known slips (:func:`fuse_readings`, :mod:`muaqqib.ingest.ocr_repair`).
   Where both engines read the reference number's letters and they disagree, it
   says so in :attr:`OcrResult.warnings`, and validation sends the document to a
   person: mawshor can misread ``م ع`` as ``ح ع`` with 98% confidence, which no
@@ -23,16 +25,26 @@ per page, the pair read the Hijri issue date on 14 of 15 scans instead of 6.
 
 from __future__ import annotations
 
+import io
 import re
 import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import TYPE_CHECKING, Any, Final
 
 from muaqqib.arabic.normalize import normalize_for_matching
-from muaqqib.ingest.loader import LoadedDocument, SourceKind
+from muaqqib.ingest.loader import LoadedDocument, SourceKind, load_bytes
 from muaqqib.ingest.ocr import OcrEngine, OcrError, OcrResult, TesseractOcr
+from muaqqib.ingest.ocr_repair import (
+    align_lines,
+    repair_ibans,
+    restore_arabic_letters,
+    restore_latin_identifiers,
+    restore_reference_prefix,
+    vote_second_reading,
+)
 from muaqqib.llm import Usage
 
 if TYPE_CHECKING:
@@ -40,6 +52,8 @@ if TYPE_CHECKING:
 
 DETECTOR_REPO: Final = "madskills/onnxtr-fast_base-arabic"
 RECOGNIZER_REPO: Final = "madskills/onnxtr-parseq-arabic"
+ENLARGED_WIDTH: Final = 1600
+"""Pixel width of the page copy for the second Tesseract reading (A4 at about 190 dpi)."""
 INSTALL_HINT: Final = "install the optional extra: uv sync --extra ocr-arabic"
 
 _ARABIC_LETTER: Final = re.compile(r"[\u0621-\u064a\u0671-\u06d3]")
@@ -60,8 +74,11 @@ _COMMA_AFTER_ARABIC: Final = re.compile(r"(?<=[\u0621-\u064a]),")
 _HIJRI_SUFFIX: Final = re.compile(r"(?<=[0-9٠-٩])ه[دـ]?(?=\s|$)")
 # mawshor reads the tanween in يوماً or علماً as a final alef madda: يومآ.
 _TANWEEN_AS_MADDA: Final = re.compile(r"(?<=[\u0621-\u064a]{2})آ(?=[^\u0621-\u064a]*$)")
-# Line alignment: a matched pair scores its similarity minus this, a skipped line -0.3.
-_LINE_GAP: Final = -0.3
+_LEADING_MARK: Final = re.compile(r"^[.:،؛,](?=[\u0621-\u064a])")
+# A lone digit from the Arabic models where Tesseract read a letter. Letters Tesseract
+# itself puts in place of digits (ا for ١, ه for ٥, و for ٩) are not trusted over it.
+_LONE_DIGIT: Final = re.compile(r"[٠-٩][.:]?")
+_DIGIT_LIKE_LETTERS: Final = frozenset("اأإآهو")
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,51 +127,6 @@ def pick_transcription(tesseract_text: str, arabic_text: str) -> str:
     return arabic_text if indic > western else tesseract_text
 
 
-def _similarity(a: str, b: str) -> float:
-    return SequenceMatcher(
-        None, normalize_for_matching(a), normalize_for_matching(b), autojunk=False
-    ).ratio()
-
-
-def align_lines(first: Sequence[str], second: Sequence[str]) -> list[tuple[str | None, str | None]]:
-    """Pair the two engines' lines in order; a line one engine missed pairs with ``None``.
-
-    A global alignment on line similarity, so a line that one engine split or
-    dropped does not shift every line after it.
-    """
-    rows, cols = len(first), len(second)
-    score = [[0.0] * (cols + 1) for _ in range(rows + 1)]
-    move = [[""] * (cols + 1) for _ in range(rows + 1)]
-    for i in range(1, rows + 1):
-        score[i][0], move[i][0] = i * _LINE_GAP, "first"
-    for j in range(1, cols + 1):
-        score[0][j], move[0][j] = j * _LINE_GAP, "second"
-    for i in range(1, rows + 1):
-        for j in range(1, cols + 1):
-            score[i][j], move[i][j] = max(
-                (
-                    score[i - 1][j - 1] + _similarity(first[i - 1], second[j - 1]) + _LINE_GAP,
-                    "pair",
-                ),
-                (score[i - 1][j] + _LINE_GAP, "first"),
-                (score[i][j - 1] + _LINE_GAP, "second"),
-            )
-    pairs: list[tuple[str | None, str | None]] = []
-    i, j = rows, cols
-    while i or j:
-        step = move[i][j]
-        if step == "pair":
-            pairs.append((first[i - 1], second[j - 1]))
-            i, j = i - 1, j - 1
-        elif step == "first":
-            pairs.append((first[i - 1], None))
-            i -= 1
-        else:
-            pairs.append((None, second[j - 1]))
-            j -= 1
-    return pairs[::-1]
-
-
 def _pick_number(
     tesseract: Sequence[str], arabic: Sequence[str], digits_from_arabic: bool
 ) -> Sequence[str]:
@@ -192,6 +164,17 @@ def _pick_words(
     return tesseract
 
 
+def _pick_pair(tesseract: str, arabic: str, digits_from_arabic: bool) -> Sequence[str]:
+    """Choose between two words the engines read in the same place."""
+    if (
+        _ARABIC_LETTER.fullmatch(tesseract)
+        and tesseract not in _DIGIT_LIKE_LETTERS
+        and _LONE_DIGIT.fullmatch(arabic)
+    ):
+        return (tesseract,)  # a letter the Arabic models took for a digit (م read as ٣)
+    return _pick_words((tesseract,), (arabic,), digits_from_arabic)
+
+
 def _fuse_line(tesseract: str, arabic: str, digits_from_arabic: bool) -> str:
     t_words, a_words = tesseract.split(), arabic.split()
     matcher = SequenceMatcher(
@@ -202,18 +185,29 @@ def _fuse_line(tesseract: str, arabic: str, digits_from_arabic: bool) -> str:
     )
     words: list[str] = []
     for op, t_start, t_end, a_start, a_end in matcher.get_opcodes():
+        t_part, a_part = t_words[t_start:t_end], a_words[a_start:a_end]
         if op == "equal":
-            words += t_words[t_start:t_end]
+            words += t_part
+        elif op == "replace" and len(t_part) == len(a_part):
+            # Same number of words on both sides: decide word by word, so that in
+            # "م ع/7؟//ا0؟" against "ح ع/٣٥٧/٤٦" the letter and the number are judged apart.
+            for t_word, a_word in zip(t_part, a_part, strict=True):
+                words += _pick_pair(t_word, a_word, digits_from_arabic)
         else:
-            words += _pick_words(t_words[t_start:t_end], a_words[a_start:a_end], digits_from_arabic)
+            words += _pick_words(t_part, a_part, digits_from_arabic)
     return " ".join(words)
 
 
 def _tidy(line: str) -> str:
-    """Fix the engines' systematic slips: Latin commas, the Hijri suffix, tanween as madda."""
+    """Fix the engines' systematic slips: Latin commas, the Hijri suffix, tanween as madda.
+
+    Also drops a stray mark glued to the front of an Arabic word (``.ع/٣٥٧``).
+    """
     line = _COMMA_AFTER_ARABIC.sub("،", line)
     line = _HIJRI_SUFFIX.sub("هـ", line)
-    return " ".join(_TANWEEN_AS_MADDA.sub("اً", word) for word in line.split())
+    return " ".join(
+        _LEADING_MARK.sub("", _TANWEEN_AS_MADDA.sub("اً", word)) for word in line.split()
+    )
 
 
 def _fuse_page(tesseract: str, arabic: str) -> str:
@@ -225,6 +219,75 @@ def _fuse_page(tesseract: str, arabic: str) -> str:
         for t, a in align_lines(t_lines, a_lines)
     ]
     return "\n".join(_tidy(line) for line in fused)
+
+
+@dataclass(frozen=True, slots=True)
+class Readings:
+    """Every engine's transcription of one document; the extra Tesseract runs may be empty."""
+
+    tesseract: str
+    """Tesseract with ``ara+eng``: the base of the merge."""
+    arabic: str
+    """The Arabic models (:class:`OnnxArabicOcr`)."""
+    english: str = ""
+    """Tesseract with ``eng`` only: reads Latin identifiers and IBANs."""
+    arabic_only: str = ""
+    """Tesseract with ``ara`` only: reads Arabic letters it would otherwise turn Latin."""
+    enlarged: str = ""
+    """Tesseract with ``ara+eng`` on an enlarged copy of the page."""
+
+
+def _pages(text: str, count: int) -> list[str]:
+    """Split a helper reading into pages; one that found another page count is dropped."""
+    pages = text.split("\f") if text else []
+    return pages if len(pages) == count else [""] * count
+
+
+def _fuse_all(tesseract: str, arabic: str, english: str, arabic_only: str, enlarged: str) -> str:
+    base = vote_second_reading(tesseract, enlarged, arabic) if enlarged.strip() else tesseract
+    if english.strip():
+        base = restore_latin_identifiers(base, english)
+    fused = _fuse_page(base, arabic)
+    if english.strip():
+        fused = restore_latin_identifiers(fused, english)
+    fused = repair_ibans(fused, [r for r in (english, tesseract) if r.strip()])
+    if arabic_only.strip():
+        fused = restore_arabic_letters(fused, arabic_only)
+    return restore_reference_prefix(
+        fused, [r for r in (arabic_only, enlarged, tesseract) if r.strip()]
+    )
+
+
+def fuse_readings(readings: Readings) -> str:
+    """Merge every reading of a document into one transcription.
+
+    The two main engines are merged by :func:`fuse_transcriptions`. Around that, the
+    extra Tesseract runs repair its known slips (:mod:`muaqqib.ingest.ocr_repair`):
+    the enlarged reading votes on Tesseract's words, the English reading restores
+    Latin identifiers, IBANs are rebuilt only when the mod-97 check passes, and the
+    Arabic-only reading restores letters read as Latin symbols. Pages are merged
+    one by one; if the main engines found a different number of pages, the better
+    whole transcription is kept instead.
+
+    On 300 held-out synthetic scans this took the rules pipeline's micro F1 from
+    79.2% to 86.3% and the character error rate from 3.0% to 2.1%.
+    """
+    t_pages, a_pages = readings.tesseract.split("\f"), readings.arabic.split("\f")
+    if len(t_pages) != len(a_pages):
+        return pick_transcription(readings.tesseract, readings.arabic)
+    count = len(t_pages)
+    helpers = zip(
+        _pages(readings.english, count),
+        _pages(readings.arabic_only, count),
+        _pages(readings.enlarged, count),
+        strict=True,
+    )
+    return "\n\f\n".join(
+        _fuse_all(t, a, english, arabic_only, enlarged).strip("\n")
+        for (t, a), (english, arabic_only, enlarged) in zip(
+            zip(t_pages, a_pages, strict=True), helpers, strict=True
+        )
+    )
 
 
 def fuse_transcriptions(tesseract_text: str, arabic_text: str) -> str:
@@ -241,10 +304,7 @@ def fuse_transcriptions(tesseract_text: str, arabic_text: str) -> str:
         >>> fuse_transcriptions("التاريخ: 441/:0/:1١ه", "التاريخ: ١٤٤٦/٠٥/٠٦هد")
         'التاريخ: ١٤٤٦/٠٥/٠٦هـ'
     """
-    t_pages, a_pages = tesseract_text.split("\f"), arabic_text.split("\f")
-    if len(t_pages) != len(a_pages):
-        return pick_transcription(tesseract_text, arabic_text)
-    return "\n\f\n".join(_fuse_page(t, a) for t, a in zip(t_pages, a_pages, strict=True))
+    return fuse_readings(Readings(tesseract_text, arabic_text))
 
 
 def reference_letters(text: str) -> str | None:
@@ -345,13 +405,60 @@ class OnnxArabicOcr:
         return OcrResult("\n\f\n".join(texts), self.name, Usage(), latency_ms)
 
 
-class RoutedOcr:
-    """Tesseract and the Arabic models on every scan, merged word by word."""
+def enlarge(document: LoadedDocument, width: int) -> LoadedDocument | None:
+    """A greyscale copy of an image scaled up to ``width`` pixels, or ``None``.
 
-    def __init__(self, tesseract: OcrEngine | None = None, arabic: OcrEngine | None = None) -> None:
-        """Use the given engines; defaults to Tesseract (ara+eng) and :class:`OnnxArabicOcr`."""
+    ``None`` for PDFs (Tesseract already renders them at 300 dpi), for images at
+    least that wide, images Pillow cannot decode, and when Pillow (part of the
+    ``ocr-arabic`` extra) is missing.
+    """
+    if document.kind is not SourceKind.IMAGE:
+        return None
+    try:
+        from PIL import Image  # noqa: PLC0415 - optional dependency, via onnxtr
+    except ImportError:
+        return None
+    try:
+        with Image.open(io.BytesIO(document.data)) as image:
+            if image.width >= width:
+                return None
+            height = round(image.height * width / image.width)
+            larger = image.convert("L").resize((width, height), Image.Resampling.LANCZOS)
+    except OSError:  # Pillow cannot decode it; Tesseract will say so on the main run
+        return None
+    out = io.BytesIO()
+    larger.save(out, format="PNG")
+    return load_bytes(out.getvalue(), f"{document.name}@{width}px")
+
+
+class RoutedOcr:
+    """Tesseract and the Arabic models on every scan, merged word by word.
+
+    Three more Tesseract runs feed :func:`fuse_readings`: English only, Arabic only,
+    and the page enlarged to :data:`ENLARGED_WIDTH` pixels. They run in parallel
+    with the Arabic models. ``RoutedOcr()`` uses all of them. Engines passed in
+    replace the defaults, and when ``tesseract`` is passed, only the helpers that
+    are also passed run (``enlarge_to=None`` turns the enlarged reading off).
+    """
+
+    def __init__(
+        self,
+        tesseract: OcrEngine | None = None,
+        arabic: OcrEngine | None = None,
+        *,
+        english: OcrEngine | None = None,
+        arabic_only: OcrEngine | None = None,
+        enlarge_to: int | None = ENLARGED_WIDTH,
+    ) -> None:
+        """Use the given engines; see the class docstring for the defaults."""
+        if tesseract is None:
+            english = english or TesseractOcr("eng")
+            arabic_only = arabic_only or TesseractOcr("ara")
         self.tesseract = tesseract or TesseractOcr()
         self.arabic = arabic or OnnxArabicOcr()
+        self.english = english
+        self.arabic_only = arabic_only
+        self.enlarge_to = enlarge_to
 
     @property
     def name(self) -> str:
@@ -359,19 +466,41 @@ class RoutedOcr:
         return f"routed-{self.tesseract.name}+{self.arabic.name}"
 
     def transcribe(self, document: LoadedDocument) -> OcrResult:
-        """Run both engines, merge their words, flag disagreements on the reference.
+        """Run every engine, merge their words, flag disagreements on the reference.
 
         Raises:
-            OcrError: If either engine fails.
+            OcrError: If any engine fails.
         """
-        first = self.tesseract.transcribe(document)
-        second = self.arabic.transcribe(document)
-        text = fuse_transcriptions(first.text, second.text)
-        warning = reference_disagreement(first.text, second.text)
+        started = time.perf_counter()
+        larger = enlarge(document, self.enlarge_to) if self.enlarge_to else None
+        jobs: dict[str, tuple[OcrEngine, LoadedDocument]] = {
+            "tesseract": (self.tesseract, document)
+        }
+        if self.english is not None:
+            jobs["english"] = (self.english, document)
+        if self.arabic_only is not None:
+            jobs["arabic_only"] = (self.arabic_only, document)
+        if larger is not None:
+            jobs["enlarged"] = (self.tesseract, larger)
+        with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+            futures = {
+                key: pool.submit(engine.transcribe, doc) for key, (engine, doc) in jobs.items()
+            }
+            second = self.arabic.transcribe(document)
+            texts = {key: future.result().text for key, future in futures.items()}
+        first = texts["tesseract"]
+        readings = Readings(
+            first,
+            second.text,
+            english=texts.get("english", ""),
+            arabic_only=texts.get("arabic_only", ""),
+            enlarged=texts.get("enlarged", ""),
+        )
+        warning = reference_disagreement(first, second.text)
         return OcrResult(
-            text,
+            fuse_readings(readings),
             self.name,
             Usage(),
-            first.latency_ms + second.latency_ms,
+            (time.perf_counter() - started) * 1000,
             warnings=(warning,) if warning else (),
         )

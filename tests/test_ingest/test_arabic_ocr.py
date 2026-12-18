@@ -12,11 +12,15 @@ from typing import Any
 import pytest
 
 from muaqqib.ingest.arabic_ocr import (
+    ENLARGED_WIDTH,
     INSTALL_HINT,
     OnnxArabicOcr,
+    Readings,
     RoutedOcr,
     Word,
     align_lines,
+    enlarge,
+    fuse_readings,
     fuse_transcriptions,
     order_line,
     pick_transcription,
@@ -157,7 +161,7 @@ def test_router_keeps_the_better_page_and_reports_the_disagreement() -> None:
     result = engine.transcribe(load_bytes(PNG, "scan.png"))
     assert result.text == fuse_transcriptions(TESSERACT_001, ARABIC_001)
     assert result.engine == "routed-tesseract+arabic"
-    assert result.latency_ms == 200.0
+    assert result.latency_ms >= 0.0
     assert len(result.warnings) == 1
 
 
@@ -169,7 +173,108 @@ def test_router_without_disagreement_has_no_warnings() -> None:
 
 
 def test_router_defaults_to_tesseract_and_the_arabic_models() -> None:
-    assert RoutedOcr().name == "routed-tesseract-ara+eng+onnxtr-arabic"
+    engine = RoutedOcr()
+    assert engine.name == "routed-tesseract-ara+eng+onnxtr-arabic"
+    assert engine.english is not None
+    assert engine.english.name == "tesseract-eng"
+    assert engine.arabic_only is not None
+    assert engine.arabic_only.name == "tesseract-ara"
+    assert engine.enlarge_to == ENLARGED_WIDTH
+
+
+def test_router_with_its_own_tesseract_runs_only_the_helpers_it_was_given() -> None:
+    engine = RoutedOcr(_Fixed("tesseract", TESSERACT_011), _Fixed("arabic", ARABIC_011))
+    assert engine.english is None
+    assert engine.arabic_only is None
+
+
+@dataclass
+class _Recording:
+    name: str
+    text: str
+    seen: list[str]
+
+    def transcribe(self, document: LoadedDocument) -> OcrResult:
+        self.seen.append(document.name)
+        return OcrResult(self.text, self.name, Usage(), 1.0)
+
+
+def _png(width: int, height: int) -> bytes:
+    image_module = pytest.importorskip("PIL.Image")
+    import io
+
+    out = io.BytesIO()
+    image_module.new("RGB", (width, height), "white").save(out, format="PNG")
+    return out.getvalue()
+
+
+def test_router_feeds_every_reading_into_the_merge() -> None:
+    seen: list[str] = []
+    tesseract = _Recording("tesseract", "الرقم: 18-2025-9593", seen)
+    english = _Recording("english", "HR-2025-9593 :03,II", seen)
+    arabic_only = _Recording("arabic-only", "الرقم: 8-2025-9593", seen)
+    engine = RoutedOcr(
+        tesseract,
+        _Fixed("arabic", "الرقم: ووكو-؟٥٠٠-٩٩"),
+        english=english,
+        arabic_only=arabic_only,
+        enlarge_to=800,
+    )
+    result = engine.transcribe(load_bytes(_png(400, 560), "scan.png"))
+    assert result.text == "الرقم: HR-2025-9593"
+    assert sorted(seen) == ["scan.png", "scan.png", "scan.png", "scan.png@800px"]
+
+
+def test_enlarge_scales_narrow_images_to_the_width() -> None:
+    image_module = pytest.importorskip("PIL.Image")
+    import io
+
+    larger = enlarge(load_bytes(_png(400, 560), "scan.png"), 800)
+    assert larger is not None
+    with image_module.open(io.BytesIO(larger.data)) as image:
+        assert image.size == (800, 1120)
+        assert image.mode == "L"
+
+
+def test_enlarge_skips_wide_images_pdfs_and_undecodable_data() -> None:
+    assert enlarge(load_bytes(_png(1700, 2400), "scan.png"), ENLARGED_WIDTH) is None
+    assert enlarge(load_bytes(b"%PDF-1.7\n%fake", "letter.pdf"), ENLARGED_WIDTH) is None
+    assert enlarge(load_bytes(PNG, "scan.png"), ENLARGED_WIDTH) is None
+
+
+def test_enlarge_without_pillow_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
+    import builtins
+
+    real_import = builtins.__import__
+
+    def no_pil(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name.startswith("PIL"):
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_pil)
+    assert enlarge(load_bytes(PNG, "scan.png"), ENLARGED_WIDTH) is None
+
+
+def test_fusion_judges_the_reference_letter_and_number_apart() -> None:
+    # scn-001: mawshor reads م as ح, Tesseract mangles the Arabic-Indic digits.
+    assert fuse_transcriptions(TESSERACT_001, ARABIC_001).splitlines()[1] == "الرقم: م ع/٣٥٧/٤٦"
+
+
+def test_fusion_keeps_a_letter_the_arabic_models_read_as_a_digit() -> None:
+    fused = fuse_transcriptions("الرقم: م ع/47/لاه؟", "الرقم: ٣ .ع/٣٥٧/٤٦")
+    assert fused == "الرقم: م ع/٣٥٧/٤٦"
+
+
+def test_fusion_does_not_trust_tesseract_letters_that_stand_for_digits() -> None:
+    # Tesseract writes ١ as ا: the Arabic models' digit wins.
+    assert fuse_transcriptions("خلال ا يوم", "خلال ١ يوم") == "خلال ١ يوم"
+
+
+def test_readings_with_only_the_main_engines_match_two_engine_fusion() -> None:
+    assert fuse_readings(Readings(TESSERACT_002, ARABIC_002)) == fuse_transcriptions(
+        TESSERACT_002, ARABIC_002
+    )
 
 
 def _page(*lines: list[tuple[str, float]]) -> SimpleNamespace:
