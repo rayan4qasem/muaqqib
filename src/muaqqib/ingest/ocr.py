@@ -52,6 +52,10 @@ class OcrResult:
     prompt: str | None = None
     warnings: tuple[str, ...] = ()
     """Problems the engine noticed in its own reading, such as two engines disagreeing."""
+    readings: tuple[str, ...] = ()
+    """Each engine's own transcription when several were merged into ``text``; empty
+    for a single engine. Validation checks key values against them
+    (:mod:`muaqqib.guardrails.ocr_agreement`)."""
 
 
 class OcrEngine(Protocol):

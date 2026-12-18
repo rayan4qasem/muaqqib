@@ -185,3 +185,21 @@ def test_a_letter_without_a_reference_is_still_low_confidence() -> None:
     payload = RuleExtractor().extract(_OPEN + "نرجو تزويدنا بالبيان." + _CLOSE).payload
     assert payload.reference_number is None
     assert payload.confidence.reference_number == MISSING
+
+
+def test_a_ten_digit_reference_number_is_not_an_identifier() -> None:
+    text = (
+        "الرقم: ٤٤٧٨٦٢٧٧١٠\nالتاريخ: ١٤٤٧/١١/١٧هـ\n"
+        "إشارة إلى خطابكم رقم 4471234567 بشأن المندوب\n"
+        "نفيدكم بأن السيد/ عبدالله علي الدوسري هوية وطنية رقم ١١٤٦٢٣٦٢٠١ هو مندوب المؤسسة."
+    )
+    payload = RuleExtractor().extract(text).payload
+    assert payload.reference_number == "٤٤٧٨٦٢٧٧١٠"
+    assert [(str(i.kind), i.value) for i in payload.identifiers] == [("national_id", "١١٤٦٢٣٦٢٠١")]
+
+
+def test_sentence_punctuation_after_a_reference_is_not_part_of_it() -> None:
+    text = "الرقم: ت/46/8014.\nإشارة إلى خطابكم رقم ١٦٧٢/١٤٤٧، بشأن الطلب\nالتاريخ: ١٤٤٧/٠٢/١٣هـ"
+    payload = RuleExtractor().extract(text).payload
+    assert payload.reference_number == "ت/46/8014"
+    assert payload.related_reference == "١٦٧٢/١٤٤٧"

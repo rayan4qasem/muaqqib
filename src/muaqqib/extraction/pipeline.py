@@ -66,6 +66,7 @@ def extract_loaded(
         model=output.model,
         review_threshold=review_threshold,
         ocr_warnings=text.ocr.warnings if text.ocr else (),
+        ocr_readings=text.ocr.readings if text.ocr else (),
     )
     latency_ms = (time.perf_counter() - started) * 1000
     return ExtractionRun(validated, text.text, text.ocr, output, latency_ms)

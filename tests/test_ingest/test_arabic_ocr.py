@@ -223,6 +223,28 @@ def test_router_feeds_every_reading_into_the_merge() -> None:
     result = engine.transcribe(load_bytes(_png(400, 560), "scan.png"))
     assert result.text == "الرقم: HR-2025-9593"
     assert sorted(seen) == ["scan.png", "scan.png", "scan.png", "scan.png@800px"]
+    assert result.readings == (
+        "الرقم: 18-2025-9593",
+        "الرقم: ووكو-؟٥٠٠-٩٩",
+        "الرقم: 8-2025-9593",
+        "الرقم: 18-2025-9593",
+        "HR-2025-9593 :03,II",
+        "الرقم: ووكو-؟٥٠٠-٩٩",
+    )
+
+
+def test_router_reads_the_enlarged_page_with_the_arabic_models_too() -> None:
+    seen: list[str] = []
+    arabic = _Recording("arabic", "التاريخ: ١٤٤٧/٠١/٠٣هـ", seen)
+    tesseract = _Fixed("tesseract", "التاريخ: 441/:0/:1١ه")
+    engine = RoutedOcr(tesseract, arabic, enlarge_to=800)
+    result = engine.transcribe(load_bytes(_png(400, 560), "scan.png"))
+    assert sorted(seen) == ["scan.png", "scan.png@800px"]
+    assert len(result.readings) == 4
+    seen.clear()
+    single = RoutedOcr(tesseract, arabic, enlarge_to=800, second_arabic=False)
+    assert len(single.transcribe(load_bytes(_png(400, 560), "scan.png")).readings) == 3
+    assert seen == ["scan.png"]
 
 
 def test_enlarge_scales_narrow_images_to_the_width() -> None:

@@ -431,6 +431,10 @@ def enlarge(document: LoadedDocument, width: int) -> LoadedDocument | None:
     return load_bytes(out.getvalue(), f"{document.name}@{width}px")
 
 
+_HELPERS: Final = ("arabic_only", "enlarged", "english", "arabic_enlarged")
+"""The extra readings kept for the agreement check, in a fixed order."""
+
+
 class RoutedOcr:
     """Tesseract and the Arabic models on every scan, merged word by word.
 
@@ -439,9 +443,14 @@ class RoutedOcr:
     with the Arabic models. ``RoutedOcr()`` uses all of them. Engines passed in
     replace the defaults, and when ``tesseract`` is passed, only the helpers that
     are also passed run (``enlarge_to=None`` turns the enlarged reading off).
+
+    The Arabic models also read the enlarged copy (``second_arabic=False`` turns it
+    off). That reading is not merged: it is the only second opinion on Arabic-Indic
+    digits, which Tesseract cannot read, and it goes into :attr:`OcrResult.readings`
+    for the agreement check (:mod:`muaqqib.guardrails.ocr_agreement`).
     """
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 - keyword-only engine options
         self,
         tesseract: OcrEngine | None = None,
         arabic: OcrEngine | None = None,
@@ -449,6 +458,7 @@ class RoutedOcr:
         english: OcrEngine | None = None,
         arabic_only: OcrEngine | None = None,
         enlarge_to: int | None = ENLARGED_WIDTH,
+        second_arabic: bool = True,
     ) -> None:
         """Use the given engines; see the class docstring for the defaults."""
         if tesseract is None:
@@ -459,6 +469,7 @@ class RoutedOcr:
         self.english = english
         self.arabic_only = arabic_only
         self.enlarge_to = enlarge_to
+        self.second_arabic = second_arabic
 
     @property
     def name(self) -> str:
@@ -487,6 +498,8 @@ class RoutedOcr:
                 key: pool.submit(engine.transcribe, doc) for key, (engine, doc) in jobs.items()
             }
             second = self.arabic.transcribe(document)
+            if larger is not None and self.second_arabic:
+                futures["arabic_enlarged"] = pool.submit(self.arabic.transcribe, larger)
             texts = {key: future.result().text for key, future in futures.items()}
         first = texts["tesseract"]
         readings = Readings(
@@ -503,4 +516,7 @@ class RoutedOcr:
             Usage(),
             (time.perf_counter() - started) * 1000,
             warnings=(warning,) if warning else (),
+            readings=tuple(
+                r for r in (first, second.text, *(texts.get(k, "") for k in _HELPERS)) if r.strip()
+            ),
         )

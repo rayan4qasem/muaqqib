@@ -195,11 +195,11 @@ def test_check_against_a_given_baseline(tmp_path: Path, capsys: pytest.CaptureFi
     perfect = {"metrics": {"quality": _quality(1.0, 1.0, 0.0)}}
     baseline = tmp_path / "baseline.json"
     baseline.write_text(json.dumps(perfect), "utf-8")
-    # The first 15 documents are read perfectly; 20 reaches a known identifier miss
-    # that is not escalated, which a perfect baseline's false confidence cannot allow.
-    assert run_eval.main(["--check", "--quiet", "--limit", "20", "--baseline", str(baseline)]) == 1
+    # The first 45 documents are read perfectly; by 55 the rules extractor has missed
+    # enough required documents that a perfect baseline's F1 cannot allow it.
+    assert run_eval.main(["--check", "--quiet", "--limit", "55", "--baseline", str(baseline)]) == 1
     err = capsys.readouterr().err
-    assert "REGRESSION false_confidence_rate" in err
+    assert "REGRESSION micro_f1" in err
     assert "[  1/" not in err  # --quiet leaves only the verdict on stderr
     missing = tmp_path / "missing.json"
     assert run_eval.main(["--check", "--quiet", "--limit", "1", "--baseline", str(missing)]) == 1
