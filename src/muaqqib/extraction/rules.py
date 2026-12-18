@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Sequence
 from typing import Final
 
 from muaqqib.arabic._types import Span
@@ -57,6 +58,7 @@ _DATE: Final = re.compile(
     r"(?<!\d)(\d{4}\s*[/\-]\s*\d{1,2}\s*[/\-]\s*\d{1,2}|\d{1,2}\s*[/\-]\s*\d{1,2}\s*[/\-]\s*\d{4})"
     r"(?!\d)(\s*(?:هـ|ه|م)(?![ء-ي]))?"
 )
+_TRAILING_PUNCTUATION: Final = ".,:;،؛"
 _DIGITS: Final = re.compile(r"(?<![\dA-Z])(\d{15}|\d{10})(?![\dA-Z])")
 _IBAN: Final = re.compile(r"SA\d{2}(?:\s?[0-9A-Z]){20}")
 _DAYS: Final = re.compile(
@@ -247,13 +249,23 @@ def _find_deadlines(text: str, dates: list[DateMention]) -> list[DeadlineMention
     return deadlines
 
 
-def _find_identifiers(text: str, western: str) -> list[IdentifierMention]:
+def _find_identifiers(
+    text: str, western: str, references: Sequence[re.Match[str] | None] = ()
+) -> list[IdentifierMention]:
+    """IBANs and 10- or 15-digit numbers, except a letter's own or cited reference number.
+
+    A reference such as ``الرقم: ٤٤٧٨٦٢٧٧١٠`` has the length of a commercial
+    registration but is not one; reporting it would be a wrong identifier.
+    """
+    taken = [m.span(1) for m in references if m is not None]
     found: list[IdentifierMention] = []
     for match in _IBAN.finditer(western.upper()):
         found.append(
             IdentifierMention(kind=IdentifierKind.IBAN, value=text[match.start() : match.end()])
         )
     for match in _DIGITS.finditer(western):
+        if any(start <= match.start() and match.end() <= end for start, end in taken):
+            continue
         digits = match.group(1)
         context = normalize_for_matching(western[max(0, match.start() - 30) : match.start()])
         person = max(context.rfind("هويه"), context.rfind("اقامه"))
@@ -272,6 +284,13 @@ def _find_identifiers(text: str, western: str) -> list[IdentifierMention]:
             kind = IdentifierKind.COMMERCIAL_REGISTRATION
         found.append(IdentifierMention(kind=kind, value=text[match.start() : match.end()]))
     return found
+
+
+def _reference_value(match: re.Match[str] | None) -> str | None:
+    """The captured reference without the sentence punctuation after it (``ت/46/8014.``)."""
+    if match is None:
+        return None
+    return match.group(1).rstrip(_TRAILING_PUNCTUATION) or None
 
 
 def _issuing_body(lines: list[str]) -> str | None:
@@ -343,7 +362,7 @@ class RuleExtractor:
         recipient = _RECIPIENT.search(text)
         dates = _find_dates(text, western)
         deadlines = _find_deadlines(text, dates)
-        identifiers = _find_identifiers(text, western)
+        identifiers = _find_identifiers(text, western, (reference, related))
         issuing_body = _issuing_body(lines)
         actions = [s.strip() for s in re.split(r"[.\n]", text) if _ACTION_CUE.search(s)]
         language = _language(text)
@@ -352,8 +371,8 @@ class RuleExtractor:
             document_type=document_type,
             issuing_body=issuing_body,
             recipient=recipient.group(1) if recipient else None,
-            reference_number=reference.group(1) if reference else None,
-            related_reference=related.group(1) if related else None,
+            reference_number=_reference_value(reference),
+            related_reference=_reference_value(related),
             subject=subject.group(1) if subject else None,
             dates=dates,
             deadlines=deadlines,

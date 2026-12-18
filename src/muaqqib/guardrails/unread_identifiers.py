@@ -38,15 +38,16 @@ from muaqqib.arabic.normalize import normalize_for_matching
 
 # Patterns run on MATCHING-normalized text: أ/إ/آ → ا, ة → ه, ى → ي, Western digits.
 _LABELS: Final[tuple[tuple[str, re.Pattern[str]], ...]] = (
-    ("iban", re.compile(r"ا?يبان|\biban\b", re.I)),
+    ("iban", re.compile(r"ا?يبان|\biban\b|الحساب\s+(?:رقم|البنكي)|رقم\s+الحساب", re.I)),
     ("vat", re.compile(r"ضريبي|\bvat\b", re.I)),
     ("commercial_registration", re.compile(r"السجل\s+التجاري|سجل\s+تجاري")),
     ("national_id", re.compile(r"الهويه|هويه\s+وطنيه|السجل\s+المدني")),
     ("iqama", re.compile(r"الاقامه|رقم\s+اقامه")),
 )
-# The shortest Saudi identifier (national ID, iqama, CR) has 10 digits. A field that
-# kept fewer than this after the label is unlikely to be a number someone typed in.
-MIN_VALUE_DIGITS: Final = 6
+# The shortest Saudi identifier (national ID, iqama, CR) has 10 digits. OCR that kept
+# a few of them (``السجل التجاري رقم 659``) still read a value, just not all of it;
+# one or two digits after a label are a list position or a count.
+MIN_VALUE_DIGITS: Final = 3
 _NOT_ALNUM: Final = re.compile(r"[^0-9a-z]")
 
 
@@ -83,18 +84,22 @@ def scan_for_unread_identifiers(text: str, extracted: Iterable[str]) -> UnreadSc
     values = [v for v in (_squash(raw) for raw in extracted) if v]
     unread: list[str] = []
     lines: list[str] = []
-    for raw_line in text.splitlines():
-        line = normalize_for_matching(raw_line)
+    raw_lines = text.splitlines()
+    normalized = [normalize_for_matching(line) for line in raw_lines]
+    for index, line in enumerate(normalized):
+        # A label may wrap: "... ذات السجل" at the end of one line, "التجاري رقم" next.
+        following = normalized[index + 1] if index + 1 < len(normalized) else ""
+        joined = f"{line} {following}"
         for kind, label in _LABELS:
-            match = label.search(line)
-            if match is None:
+            match = label.search(joined)
+            if match is None or match.start() > len(line):
                 continue
-            after = line[match.end() :]
+            after = joined[match.end() :] if match.end() > len(line) else line[match.end() :]
             if sum(ch.isdigit() for ch in after) < MIN_VALUE_DIGITS:
                 continue
             squashed = _squash(after)
             if not any(value in squashed for value in values):
                 unread.append(kind)
-                lines.append(raw_line.strip())
+                lines.append(raw_lines[index].strip())
             break
     return UnreadScan(tuple(unread), tuple(lines))

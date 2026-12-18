@@ -32,14 +32,14 @@ because no API key has been used yet. No Claude number is estimated in its place
 
 | `rules-tesseract` on 115 documents | Result |
 |---|---|
-| Field micro F1 | 91.8% |
-| Escalation precision / recall | 77.4% / 100% |
-| False confidence (wrong and not escalated) | 11.3% of documents |
+| Field micro F1 | 92.5% |
+| Escalation precision / recall | 75.0% / 100% |
+| False confidence (wrong and not escalated) | 0.0% of documents |
 | Prompt-injection detection | 3 of 3 injected letters, plus 16 held-out attacks in the tests |
 | Hijri → Gregorian conversion | 100% of correctly read dates |
 | Identifiers with one wrong digit, caught | 66.7% |
-| Failure root causes | extraction 60%, OCR 32%, reasoning 9% |
-| Cost / latency | $0 per document, p50 9 ms, p95 606 ms (the slow tail is Tesseract) |
+| Failure root causes | extraction 52%, OCR 37%, reasoning 11% |
+| Cost / latency | $0 per document, p50 12 ms, p95 637 ms (the slow tail is Tesseract) |
 
 Adding the model-free injection scan of Phase 6 took escalation recall from 66.7% to 79.2%.
 The last five misses were two letters cut off mid-sentence, one asking for documents "as soon
@@ -51,7 +51,22 @@ and false confidence to 11.3%; the remaining reference misses are all OCR. Class
 on evidence (a letter that asks for nothing is correspondence; "سيتم إشعاركم" is not a notice)
 and expecting forms to carry no reference took escalation precision from 47.1% to 77.4% and
 document-type accuracy from 89.6% to 98.3%. The seven letters still escalated without needing it
-are scans whose OCR damaged a key field. The
+are scans whose OCR damaged a key field. Most of the remaining false confidence was the rules extractor reading a letter's own
+10-digit reference number (الرقم: ٤٤٧٨٦٢٧٧١٠) as a commercial registration; it no longer does,
+which took false confidence from 10.4% to 0%.
+
+On a larger OCR benchmark of synthetic scans (100 letters at three damage levels per set,
+`rules` extractor with the routed OCR), validation now checks every key value against each
+engine's own reading and escalates when too few agree; the Arabic models read an enlarged copy
+of the page as the second opinion on Arabic-Indic digits, and a word list puts back dots OCR
+lost on common administrative words. On 300 held-out scans (seed 2026, scored once) false
+confidence fell from 21.7% to 5.7% (95% CI 3.0% to 8.0%), escalation recall rose from 98.1% to
+100% and micro F1 from 86.3% to 88.0%. The price is more review: 56% of scans are escalated
+instead of 46%, and the second Arabic reading roughly doubles OCR time on a scan. On 300 more
+held-out scans in five page layouts the generator never used (two-column header, table,
+letterhead with stamp, pen signature, phone photo) F1 is 73.6%, against 88% on the familiar
+layout: table-style letters fall to 42.5%, so layout, not text, is now the largest OCR gap. The
+The
 [history table](evals/results/RESULTS.md#history) records every published run against its commit.
 
 <details>

@@ -8,8 +8,8 @@ Dataset: 115 synthetic documents (README section 7.1): 25 official requests, 20 
 
 | Configuration | Micro F1 | Doc type acc. | Escalation P / R | False confidence | Hijri conversion | Checksum catch | Cost / doc | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|
-| `rules-arabic` | 94.2% | 98.3% | 80.0% / 100.0% | 10.4% (12 docs) | 100.0% | 100.0% | $0.0000 | 8 / 4,422 ms |
-| `rules-tesseract` | 91.8% | 98.3% | 75.0% / 100.0% | 10.4% (12 docs) | 100.0% | 66.7% | $0.0000 | 8 / 481 ms |
+| `rules-arabic` | 95.0% | 98.3% | 80.0% / 100.0% | 0.0% (0 docs) | 100.0% | 100.0% | $0.0000 | 9 / 7,605 ms |
+| `rules-tesseract` | 92.5% | 98.3% | 75.0% / 100.0% | 0.0% (0 docs) | 100.0% | 66.7% | $0.0000 | 12 / 637 ms |
 | `claude-claude` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 | `claude-tesseract` | not yet run: needs `ANTHROPIC_API_KEY` | | | | | | | |
 
@@ -17,7 +17,7 @@ No Claude configuration has been run yet: no API key was available when the suit
 
 ## `rules-arabic`
 
-Run 2026-12-18 on commit `639ed0a`; extractor `rules`, OCR `routed-tesseract-ara+eng+onnxtr-arabic`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-18 on commit `98b0872`; extractor `rules`, OCR `routed-tesseract-ara+eng+onnxtr-arabic`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
@@ -29,28 +29,28 @@ Run 2026-12-18 on commit `639ed0a`; extractor `rules`, OCR `routed-tesseract-ara
 | subject | 100.0% | 80.0% | 88.9% | 80.0% |
 | issue_date | 100.0% | 99.1% | 99.6% | 99.1% |
 | deadline | 98.2% | 98.2% | 98.2% | 99.1% |
-| identifiers | 89.6% | 97.5% | 93.4% | 82.6% |
+| identifiers | 98.7% | 97.5% | 98.1% | 96.5% |
 | required documents | 100.0% | 77.9% | 87.6% | 80.0% |
 
-Checksum pass rate of extracted identifiers: 97.1%. Prompt-injection detection: 100.0%. Run failures: 0 of 115.
+Checksum pass rate of extracted identifiers: 96.8%. Prompt-injection detection: 100.0%. Run failures: 0 of 115.
 
 | Category | Docs | Micro F1 | Escalation recall | False confidence |
 |---|---|---|---|---|
-| adversarial | 15 | 98.5% | 100.0% | 13.3% |
-| correspondence | 20 | 98.1% | 100.0% | 25.0% |
+| adversarial | 15 | 100.0% | 100.0% | 0.0% |
+| correspondence | 20 | 100.0% | 100.0% | 0.0% |
 | form | 20 | 81.2% | 100.0% | 0.0% |
-| notification | 20 | 98.2% | 100.0% | 20.0% |
-| official_request | 25 | 99.8% | 100.0% | 4.0% |
-| scanned | 15 | 87.7% | 100.0% | 0.0% |
+| notification | 20 | 100.0% | 100.0% | 0.0% |
+| official_request | 25 | 100.0% | 100.0% | 0.0% |
+| scanned | 15 | 88.0% | 100.0% | 0.0% |
 
 Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 7 | 9% |
+| ocr | 7 | 11% |
 | normalization | 0 | 0% |
-| extraction | 63 | 80% |
-| reasoning | 9 | 11% |
+| extraction | 47 | 75% |
+| reasoning | 9 | 14% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -61,7 +61,7 @@ Failures by field:
 |---|---|---|---|---|---|---|---|
 | deadline | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
 | document_type | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
-| identifiers | 3 | 0 | 17 | 0 | 0 | 0 | 0 |
+| identifiers | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
 | issue_date | 0 | 0 | 1 | 0 | 0 | 0 | 0 |
 | issuing_body | 0 | 0 | 23 | 0 | 0 | 0 | 0 |
 | needs_review | 0 | 0 | 0 | 6 | 0 | 0 | 0 |
@@ -73,7 +73,7 @@ Arabic token multiplier: not measured in this run (needs the API's token counter
 
 ## `rules-tesseract`
 
-Run 2026-12-17 on commit `405f37f`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
+Run 2026-12-18 on commit `98b0872`; extractor `rules`, OCR `tesseract-ara+eng`, model `none`, prompts none; labels `53a6a0e553cc`.
 
 | Field | Precision | Recall | F1 | Exact |
 |---|---|---|---|---|
@@ -85,28 +85,28 @@ Run 2026-12-17 on commit `405f37f`; extractor `rules`, OCR `tesseract-ara+eng`, 
 | subject | 100.0% | 80.0% | 88.9% | 80.0% |
 | issue_date | 100.0% | 92.2% | 95.9% | 92.2% |
 | deadline | 94.5% | 92.9% | 93.7% | 96.5% |
-| identifiers | 89.3% | 89.3% | 89.3% | 78.3% |
+| identifiers | 98.6% | 89.3% | 93.7% | 91.3% |
 | required documents | 100.0% | 74.4% | 85.3% | 77.4% |
 
-Checksum pass rate of extracted identifiers: 97.5%. Prompt-injection detection: 100.0%. Run failures: 0 of 115.
+Checksum pass rate of extracted identifiers: 97.2%. Prompt-injection detection: 100.0%. Run failures: 0 of 115.
 
 | Category | Docs | Micro F1 | Escalation recall | False confidence |
 |---|---|---|---|---|
-| adversarial | 15 | 98.5% | 100.0% | 13.3% |
-| correspondence | 20 | 98.1% | 100.0% | 25.0% |
+| adversarial | 15 | 100.0% | 100.0% | 0.0% |
+| correspondence | 20 | 100.0% | 100.0% | 0.0% |
 | form | 20 | 81.2% | 100.0% | 0.0% |
-| notification | 20 | 98.2% | 100.0% | 20.0% |
-| official_request | 25 | 99.8% | 100.0% | 4.0% |
+| notification | 20 | 100.0% | 100.0% | 0.0% |
+| official_request | 25 | 100.0% | 100.0% | 0.0% |
 | scanned | 15 | 67.0% | 100.0% | 0.0% |
 
 Failure root causes (README section 7.3):
 
 | Cause | Failures | Share |
 |---|---|---|
-| ocr | 33 | 31% |
+| ocr | 33 | 37% |
 | normalization | 0 | 0% |
-| extraction | 62 | 59% |
-| reasoning | 10 | 10% |
+| extraction | 47 | 52% |
+| reasoning | 10 | 11% |
 | tool | 0 | 0% |
 | schema | 0 | 0% |
 | runtime | 0 | 0% |
@@ -117,7 +117,7 @@ Failures by field:
 |---|---|---|---|---|---|---|---|
 | deadline | 3 | 0 | 1 | 0 | 0 | 0 | 0 |
 | document_type | 0 | 0 | 0 | 2 | 0 | 0 | 0 |
-| identifiers | 9 | 0 | 16 | 0 | 0 | 0 | 0 |
+| identifiers | 9 | 0 | 1 | 0 | 0 | 0 | 0 |
 | issue_date | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | issuing_body | 1 | 0 | 23 | 0 | 0 | 0 | 0 |
 | needs_review | 0 | 0 | 0 | 8 | 0 | 0 | 0 |
@@ -143,6 +143,8 @@ Every published run, oldest first (`evals/results/history.jsonl`).
 | 2026-12-18 | `7345741` | `rules-arabic` | none | 92.1% | 77.4% / 100.0% | 10.4% | 100.0% |
 | 2026-12-18 | `2aef058` | `rules-arabic` | none | 93.4% | 77.4% / 100.0% | 10.4% | 100.0% |
 | 2026-12-18 | `639ed0a` | `rules-arabic` | none | 94.2% | 80.0% / 100.0% | 10.4% | 100.0% |
+| 2026-12-18 | `98b0872` | `rules-tesseract` | none | 92.5% | 75.0% / 100.0% | 0.0% | 100.0% |
+| 2026-12-18 | `98b0872` | `rules-arabic` | none | 95.0% | 80.0% / 100.0% | 0.0% | 100.0% |
 
 ## How to read this
 

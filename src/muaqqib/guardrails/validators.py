@@ -14,10 +14,15 @@ and against the source text itself:
   OCR or the model misread a digit.
 * **Confidence** reported by the model is capped wherever validation found a
   problem, and anything below the review threshold sends the document to a person.
+* **OCR agreement.** On a scan read by several engines, the reference number, the
+  dates, the counted deadline and every identifier must appear in at least two of
+  the engines' own readings (:mod:`muaqqib.guardrails.ocr_agreement`). A digit the
+  merge had to pick between engines can pass every format check and still be wrong.
 * **Unread identifiers.** A line that names an identifier field and carries digits
   must yield an identifier (:mod:`muaqqib.guardrails.unread_identifiers`): OCR that
   garbles an IBAN past recognition otherwise leaves no trace at all.
-* **Prompt injection.** The source text is scanned for instructions aimed at an AI
+* **Prompt injection.** The source text, and every OCR engine's own reading of a
+  scan, is scanned for instructions aimed at an AI
   (:mod:`muaqqib.guardrails.injection`) whatever the model said, so a model that
   was persuaded by the letter cannot clear the flag.
 * **Truncation.** A letter whose body opens but never reaches its sign-off
@@ -56,6 +61,7 @@ from muaqqib.arabic.identifiers import (
 )
 from muaqqib.arabic.normalize import normalize_for_matching
 from muaqqib.guardrails.injection import scan_for_injection
+from muaqqib.guardrails.ocr_agreement import unconfirmed_fields
 from muaqqib.guardrails.truncation import scan_for_truncation
 from muaqqib.guardrails.unread_identifiers import scan_for_unread_identifiers
 from muaqqib.schemas.document import (
@@ -375,6 +381,42 @@ def _confidence(payload: ExtractionPayload, out: _Collector) -> dict[str, float]
     return conf
 
 
+_DATE_DIGITS: Final = re.compile(r"[^0-9٠-٩۰-۹/\-.]")
+_THROUGH_LAST_DIGIT: Final = re.compile(r"^.*[0-9٠-٩۰-۹]")
+
+
+def _key_values(
+    payload: ExtractionPayload, identifiers: Sequence[ValidatedIdentifier]
+) -> dict[str, list[str]]:
+    """The values an action could depend on, as OCR would have to read them.
+
+    An identifier whose checksum passed is left out: a misread digit would have
+    failed it, and an IBAN rebuilt from scattered pieces is in no single reading.
+    """
+    deadlines = [
+        match.group(0)
+        for mention in payload.deadlines
+        if mention.due_date is None and (match := _THROUGH_LAST_DIGIT.match(mention.text))
+    ]
+    return {
+        "reference_number": [payload.reference_number] if payload.reference_number else [],
+        "dates": [_DATE_DIGITS.sub("", mention.text) for mention in payload.dates],
+        "deadlines": deadlines,
+        "identifiers": [i.raw for i in identifiers if not i.checksum_verified],
+    }
+
+
+def _check_agreement(
+    payload: ExtractionPayload,
+    identifiers: Sequence[ValidatedIdentifier],
+    readings: Sequence[str],
+    out: _Collector,
+) -> None:
+    check = unconfirmed_fields(_key_values(payload, identifiers), readings)
+    for name in dict.fromkeys(check.fields):
+        out.add("ocr_unconfirmed", name, check.describe(name), Severity.ERROR)
+
+
 def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     payload: ExtractionPayload,
     *,
@@ -385,12 +427,15 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     model: str | None = None,
     review_threshold: float = DEFAULT_REVIEW_THRESHOLD,
     ocr_warnings: Sequence[str] = (),
+    ocr_readings: Sequence[str] = (),
 ) -> ExtractedDocument:
     """Validate a schema-valid payload against the arabic module and its source text.
 
     Never raises for bad content: every problem becomes a :class:`ValidationIssue`
     and, where it matters, a reason for human review. ``ocr_warnings`` are what the
     OCR engine noticed in its own reading; each one sends the document to a person.
+    ``ocr_readings`` are the engines' separate transcriptions of a merged scan; a key
+    value too few of them contain sends the document to a person too.
     """
     out = _Collector()
     for warning in ocr_warnings:
@@ -425,10 +470,20 @@ def validate_payload(  # noqa: PLR0913 - keyword-only provenance fields
     )
     if unread is not None and unread.found:
         out.add("identifier_unread", "identifiers", unread.describe(), Severity.ERROR)
+    _check_agreement(payload, identifiers, ocr_readings, out)
     confidence = _confidence(payload, out)
 
     # The model's own flag, and a model-free scan that a persuaded model cannot switch off.
-    scan = scan_for_injection(source_text) if source_text else None
+    # Every OCR reading is scanned too: the merge can replace a line one engine read
+    # cleanly (an English instruction) with another engine's garbled reading of it.
+    scan = next(
+        (
+            found
+            for text in (source_text, *ocr_readings)
+            if text and (found := scan_for_injection(text)).suspected
+        ),
+        scan_for_injection(source_text) if source_text else None,
+    )
     if scan is not None and scan.suspected:
         out.add("injection_pattern", "source_text", scan.describe(), Severity.WARNING)
     injection_suspected = payload.injection_suspected or bool(scan and scan.suspected)

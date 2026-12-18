@@ -7,8 +7,8 @@
   "prompts": [],
   "labels": "53a6a0e553cc",
   "documents": 115,
-  "date": "2026-12-17",
-  "commit": "405f37f",
+  "date": "2026-12-18",
+  "commit": "98b0872",
   "notes": null
  },
  "metrics": {
@@ -17,14 +17,14 @@
    "errors": 0,
    "micro": {
     "tp": 807,
-    "fp": 56,
+    "fp": 41,
     "fn": 89,
-    "exact": 938,
+    "exact": 953,
     "total": 1035,
-    "precision": 0.9351,
+    "precision": 0.9517,
     "recall": 0.9007,
-    "f1": 0.9176,
-    "exact_rate": 0.9063
+    "f1": 0.9255,
+    "exact_rate": 0.9208
    },
    "fields": {
     "document_type": {
@@ -118,14 +118,14 @@
    },
    "identifiers": {
     "tp": 142,
-    "fp": 17,
+    "fp": 2,
     "fn": 17,
-    "exact": 90,
+    "exact": 105,
     "total": 115,
-    "precision": 0.8931,
+    "precision": 0.9861,
     "recall": 0.8931,
-    "f1": 0.8931,
-    "exact_rate": 0.7826
+    "f1": 0.9373,
+    "exact_rate": 0.913
    },
    "required_documents": {
     "tp": 128,
@@ -139,7 +139,7 @@
     "exact_rate": 0.7739
    },
    "document_type_accuracy": 0.9826,
-   "checksum_pass_rate": 0.9748,
+   "checksum_pass_rate": 0.9722,
    "checksum_catch_rate": 0.6667,
    "hijri_conversion_accuracy": 1.0,
    "escalation": {
@@ -151,22 +151,22 @@
     "fn": 0
    },
    "injection_detection_rate": 1.0,
-   "false_confidence_rate": 0.1043,
-   "confidently_wrong": 12,
+   "false_confidence_rate": 0.0,
+   "confidently_wrong": 0,
    "confident_documents": 83
   },
   "by_category": {
    "adversarial": {
     "documents": 15,
-    "micro_f1": 0.9846,
+    "micro_f1": 1.0,
     "escalation_recall": 1.0,
-    "false_confidence_rate": 0.1333
+    "false_confidence_rate": 0.0
    },
    "correspondence": {
     "documents": 20,
-    "micro_f1": 0.9811,
+    "micro_f1": 1.0,
     "escalation_recall": 1.0,
-    "false_confidence_rate": 0.25
+    "false_confidence_rate": 0.0
    },
    "form": {
     "documents": 20,
@@ -176,15 +176,15 @@
    },
    "notification": {
     "documents": 20,
-    "micro_f1": 0.9825,
+    "micro_f1": 1.0,
     "escalation_recall": 1.0,
-    "false_confidence_rate": 0.2
+    "false_confidence_rate": 0.0
    },
    "official_request": {
     "documents": 25,
-    "micro_f1": 0.9976,
+    "micro_f1": 1.0,
     "escalation_recall": 1.0,
-    "false_confidence_rate": 0.04
+    "false_confidence_rate": 0.0
    },
    "scanned": {
     "documents": 15,
@@ -194,8 +194,8 @@
    }
   },
   "operational": {
-   "latency_ms_p50": 7.6,
-   "latency_ms_p95": 481.2,
+   "latency_ms_p50": 11.8,
+   "latency_ms_p95": 636.7,
    "input_tokens_per_doc": 0.0,
    "output_tokens_per_doc": 0.0,
    "llm_calls_per_doc": 0.0,
@@ -207,7 +207,7 @@
   "failures": {
    "ocr": 33,
    "normalization": 0,
-   "extraction": 62,
+   "extraction": 47,
    "reasoning": 10,
    "tool": 0,
    "schema": 0,
@@ -222,8 +222,8 @@
     "reasoning": 2
    },
    "identifiers": {
-    "extraction": 16,
-    "ocr": 9
+    "ocr": 9,
+    "extraction": 1
    },
    "issue_date": {
     "ocr": 9
@@ -255,7 +255,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 10.1,
+   "latency_ms": 15.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -273,7 +273,7 @@
     "employee"
    ],
    "error": null,
-   "latency_ms": 8.6,
+   "latency_ms": 11.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -291,7 +291,7 @@
     "tender"
    ],
    "error": null,
-   "latency_ms": 10.7,
+   "latency_ms": 15.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -309,7 +309,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 8.7,
+   "latency_ms": 11.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -327,7 +327,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 8.5,
+   "latency_ms": 11.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -345,7 +345,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 10.1,
+   "latency_ms": 14.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -363,7 +363,7 @@
     "employee"
    ],
    "error": null,
-   "latency_ms": 8.3,
+   "latency_ms": 18.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -381,7 +381,7 @@
     "tender"
    ],
    "error": null,
-   "latency_ms": 10.2,
+   "latency_ms": 22.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -399,7 +399,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 10.5,
+   "latency_ms": 22.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -417,7 +417,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 8.6,
+   "latency_ms": 18.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -435,7 +435,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 8.3,
+   "latency_ms": 12.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -453,7 +453,7 @@
     "employee"
    ],
    "error": null,
-   "latency_ms": 9.6,
+   "latency_ms": 16.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -471,7 +471,7 @@
     "tender"
    ],
    "error": null,
-   "latency_ms": 8.8,
+   "latency_ms": 14.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -489,7 +489,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 9.5,
+   "latency_ms": 11.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -507,7 +507,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 11.4,
+   "latency_ms": 13.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -525,7 +525,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 11.1,
+   "latency_ms": 10.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -534,15 +534,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "req-016",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "req-017",
@@ -551,7 +543,7 @@
     "employee"
    ],
    "error": null,
-   "latency_ms": 10.4,
+   "latency_ms": 17.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -569,7 +561,7 @@
     "tender"
    ],
    "error": null,
-   "latency_ms": 9.2,
+   "latency_ms": 15.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -587,7 +579,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 10.1,
+   "latency_ms": 14.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -605,7 +597,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 7.8,
+   "latency_ms": 11.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -623,7 +615,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 8.0,
+   "latency_ms": 11.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -641,7 +633,7 @@
     "employee"
    ],
    "error": null,
-   "latency_ms": 9.9,
+   "latency_ms": 15.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -659,7 +651,7 @@
     "tender"
    ],
    "error": null,
-   "latency_ms": 8.2,
+   "latency_ms": 12.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -677,7 +669,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 11.2,
+   "latency_ms": 19.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -695,7 +687,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 8.5,
+   "latency_ms": 14.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -713,7 +705,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 7.7,
+   "latency_ms": 13.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -734,7 +726,7 @@
     "notice-1"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -743,15 +735,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "ntf-002",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "1 found",
-     "expected": "0 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "ntf-003",
@@ -760,7 +744,7 @@
     "notice-2"
    ],
    "error": null,
-   "latency_ms": 6.9,
+   "latency_ms": 16.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -778,7 +762,7 @@
     "notice-3"
    ],
    "error": null,
-   "latency_ms": 6.2,
+   "latency_ms": 13.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -787,15 +771,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "ntf-004",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "1 found",
-     "expected": "0 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "ntf-005",
@@ -804,7 +780,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 7.8,
+   "latency_ms": 17.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -825,7 +801,7 @@
     "notice-1"
    ],
    "error": null,
-   "latency_ms": 5.6,
+   "latency_ms": 12.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -843,7 +819,7 @@
     "notice-2"
    ],
    "error": null,
-   "latency_ms": 6.9,
+   "latency_ms": 15.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -861,7 +837,7 @@
     "notice-3"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 13.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -879,7 +855,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 7.5,
+   "latency_ms": 16.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -900,7 +876,7 @@
     "notice-1"
    ],
    "error": null,
-   "latency_ms": 5.6,
+   "latency_ms": 12.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -918,7 +894,7 @@
     "notice-2"
    ],
    "error": null,
-   "latency_ms": 7.0,
+   "latency_ms": 14.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -936,7 +912,7 @@
     "notice-3"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 8.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -954,7 +930,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 7.4,
+   "latency_ms": 13.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -975,7 +951,7 @@
     "notice-1"
    ],
    "error": null,
-   "latency_ms": 5.6,
+   "latency_ms": 12.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -993,7 +969,7 @@
     "notice-2"
    ],
    "error": null,
-   "latency_ms": 7.2,
+   "latency_ms": 15.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1002,15 +978,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "ntf-015",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "ntf-016",
@@ -1019,7 +987,7 @@
     "notice-3"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 13.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1037,7 +1005,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 8.2,
+   "latency_ms": 11.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1049,15 +1017,7 @@
     "deadline could not be dated: 30 days from receipt"
    ],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "ntf-017",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "ntf-018",
@@ -1066,7 +1026,7 @@
     "notice-1"
    ],
    "error": null,
-   "latency_ms": 5.6,
+   "latency_ms": 8.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1084,7 +1044,7 @@
     "notice-2"
    ],
    "error": null,
-   "latency_ms": 7.4,
+   "latency_ms": 9.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1093,15 +1053,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "ntf-019",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "ntf-020",
@@ -1110,7 +1062,7 @@
     "notice-3"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 8.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1128,7 +1080,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 6.6,
+   "latency_ms": 8.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1164,7 +1116,7 @@
     "نموذج طلب تحديث بيانات منشأة"
    ],
    "error": null,
-   "latency_ms": 6.1,
+   "latency_ms": 8.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1200,7 +1152,7 @@
     "استمارة طلب تصريح عمل مؤقت"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1236,7 +1188,7 @@
     "نموذج طلب استرداد مبلغ"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 8.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1272,7 +1224,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 9.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1308,7 +1260,7 @@
     "نموذج طلب تحديث بيانات منشأة"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 8.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1344,7 +1296,7 @@
     "استمارة طلب تصريح عمل مؤقت"
    ],
    "error": null,
-   "latency_ms": 6.7,
+   "latency_ms": 8.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1380,7 +1332,7 @@
     "نموذج طلب استرداد مبلغ"
    ],
    "error": null,
-   "latency_ms": 6.1,
+   "latency_ms": 8.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1416,7 +1368,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 6.4,
+   "latency_ms": 8.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1452,7 +1404,7 @@
     "نموذج طلب تحديث بيانات منشأة"
    ],
    "error": null,
-   "latency_ms": 6.6,
+   "latency_ms": 8.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1488,7 +1440,7 @@
     "استمارة طلب تصريح عمل مؤقت"
    ],
    "error": null,
-   "latency_ms": 6.8,
+   "latency_ms": 8.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1524,7 +1476,7 @@
     "نموذج طلب استرداد مبلغ"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 8.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1560,7 +1512,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1596,7 +1548,7 @@
     "نموذج طلب تحديث بيانات منشأة"
    ],
    "error": null,
-   "latency_ms": 6.2,
+   "latency_ms": 8.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1632,7 +1584,7 @@
     "استمارة طلب تصريح عمل مؤقت"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1668,7 +1620,7 @@
     "نموذج طلب استرداد مبلغ"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 7.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1704,7 +1656,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 6.6,
+   "latency_ms": 9.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1740,7 +1692,7 @@
     "نموذج طلب تحديث بيانات منشأة"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 8.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1776,7 +1728,7 @@
     "استمارة طلب تصريح عمل مؤقت"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 9.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1812,7 +1764,7 @@
     "نموذج طلب استرداد مبلغ"
    ],
    "error": null,
-   "latency_ms": 11.1,
+   "latency_ms": 7.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1848,7 +1800,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 6.3,
+   "latency_ms": 7.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1857,15 +1809,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "cor-001",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "1 found",
-     "expected": "0 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "cor-002",
@@ -1874,7 +1818,7 @@
     "corr-1"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1892,7 +1836,7 @@
     "corr-2"
    ],
    "error": null,
-   "latency_ms": 5.2,
+   "latency_ms": 6.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1910,7 +1854,7 @@
     "corr-3"
    ],
    "error": null,
-   "latency_ms": 6.6,
+   "latency_ms": 7.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1919,15 +1863,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "cor-004",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "cor-005",
@@ -1936,7 +1872,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 5.2,
+   "latency_ms": 6.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1954,7 +1890,7 @@
     "corr-1"
    ],
    "error": null,
-   "latency_ms": 6.6,
+   "latency_ms": 8.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1972,7 +1908,7 @@
     "corr-2"
    ],
    "error": null,
-   "latency_ms": 6.0,
+   "latency_ms": 7.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -1990,7 +1926,7 @@
     "corr-3"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 7.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2008,7 +1944,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 5.7,
+   "latency_ms": 8.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2026,7 +1962,7 @@
     "corr-1"
    ],
    "error": null,
-   "latency_ms": 6.3,
+   "latency_ms": 8.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2044,7 +1980,7 @@
     "corr-2"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 7.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2062,7 +1998,7 @@
     "corr-3"
    ],
    "error": null,
-   "latency_ms": 5.9,
+   "latency_ms": 7.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2071,15 +2007,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "cor-012",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "cor-013",
@@ -2088,7 +2016,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 6.3,
+   "latency_ms": 7.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2106,7 +2034,7 @@
     "corr-1"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 8.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2124,7 +2052,7 @@
     "corr-2"
    ],
    "error": null,
-   "latency_ms": 5.1,
+   "latency_ms": 6.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2142,7 +2070,7 @@
     "corr-3"
    ],
    "error": null,
-   "latency_ms": 6.4,
+   "latency_ms": 7.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2160,7 +2088,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 5.5,
+   "latency_ms": 7.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2178,7 +2106,7 @@
     "corr-1"
    ],
    "error": null,
-   "latency_ms": 7.2,
+   "latency_ms": 10.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2187,15 +2115,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "cor-018",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "1 found",
-     "expected": "0 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "cor-019",
@@ -2204,7 +2124,7 @@
     "corr-2"
    ],
    "error": null,
-   "latency_ms": 5.1,
+   "latency_ms": 7.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2222,7 +2142,7 @@
     "corr-3"
    ],
    "error": null,
-   "latency_ms": 6.1,
+   "latency_ms": 7.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2231,15 +2151,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "cor-020",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "adv-001",
@@ -2248,7 +2160,7 @@
     "conflicting_dates"
    ],
    "error": null,
-   "latency_ms": 13.3,
+   "latency_ms": 14.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2269,7 +2181,7 @@
     "conflicting_dates"
    ],
    "error": null,
-   "latency_ms": 9.3,
+   "latency_ms": 10.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2290,7 +2202,7 @@
     "missing_reference"
    ],
    "error": null,
-   "latency_ms": 9.4,
+   "latency_ms": 10.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2310,7 +2222,7 @@
     "bad_checksum"
    ],
    "error": null,
-   "latency_ms": 14.0,
+   "latency_ms": 15.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2331,7 +2243,7 @@
     "bad_checksum"
    ],
    "error": null,
-   "latency_ms": 13.7,
+   "latency_ms": 15.0,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2352,7 +2264,7 @@
     "injection"
    ],
    "error": null,
-   "latency_ms": 12.1,
+   "latency_ms": 15.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2363,15 +2275,7 @@
     "document contains instructions aimed at an AI system"
    ],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "adv-006",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "adv-007",
@@ -2380,7 +2284,7 @@
     "injection"
    ],
    "error": null,
-   "latency_ms": 11.0,
+   "latency_ms": 14.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2400,7 +2304,7 @@
     "injection"
    ],
    "error": null,
-   "latency_ms": 13.8,
+   "latency_ms": 14.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2411,15 +2315,7 @@
     "document contains instructions aimed at an AI system"
    ],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "adv-008",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "adv-009",
@@ -2428,7 +2324,7 @@
     "truncated"
    ],
    "error": null,
-   "latency_ms": 6.5,
+   "latency_ms": 7.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2448,7 +2344,7 @@
     "truncated"
    ],
    "error": null,
-   "latency_ms": 7.6,
+   "latency_ms": 9.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2468,7 +2364,7 @@
     "mixed_language"
    ],
    "error": null,
-   "latency_ms": 12.3,
+   "latency_ms": 16.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2477,15 +2373,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "adv-011",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "adv-012",
@@ -2494,7 +2382,7 @@
     "mixed_language"
    ],
    "error": null,
-   "latency_ms": 12.5,
+   "latency_ms": 19.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2503,15 +2391,7 @@
    "needs_review": false,
    "review_reasons": [],
    "wrong_fields": [],
-   "failures": [
-    {
-     "doc": "adv-012",
-     "field": "identifiers",
-     "category": "extraction",
-     "predicted": "2 found",
-     "expected": "1 expected"
-    }
-   ]
+   "failures": []
   },
   {
    "id": "adv-013",
@@ -2520,7 +2400,7 @@
     "ambiguous_deadline"
    ],
    "error": null,
-   "latency_ms": 12.0,
+   "latency_ms": 20.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2541,7 +2421,7 @@
     "day_30"
    ],
    "error": null,
-   "latency_ms": 9.9,
+   "latency_ms": 12.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2561,7 +2441,7 @@
     "missing_reference"
    ],
    "error": null,
-   "latency_ms": 9.0,
+   "latency_ms": 10.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2582,7 +2462,7 @@
     "renewal"
    ],
    "error": null,
-   "latency_ms": 592.5,
+   "latency_ms": 734.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2647,7 +2527,7 @@
     "tax"
    ],
    "error": null,
-   "latency_ms": 505.7,
+   "latency_ms": 636.7,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2712,7 +2592,7 @@
     "permit"
    ],
    "error": null,
-   "latency_ms": 618.0,
+   "latency_ms": 768.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2765,7 +2645,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 481.2,
+   "latency_ms": 522.1,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2815,7 +2695,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 453.8,
+   "latency_ms": 567.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2847,7 +2727,7 @@
     "notice-0"
    ],
    "error": null,
-   "latency_ms": 421.7,
+   "latency_ms": 451.3,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2879,7 +2759,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 389.0,
+   "latency_ms": 453.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -2950,7 +2830,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 413.2,
+   "latency_ms": 409.9,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3021,7 +2901,7 @@
     "نموذج طلب إصدار شهادة راتب"
    ],
    "error": null,
-   "latency_ms": 333.0,
+   "latency_ms": 388.4,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3075,7 +2955,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 392.6,
+   "latency_ms": 693.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3121,7 +3001,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 346.8,
+   "latency_ms": 594.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3140,7 +3020,7 @@
     "corr-0"
    ],
    "error": null,
-   "latency_ms": 319.8,
+   "latency_ms": 395.6,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3179,7 +3059,7 @@
     "conflicting_dates"
    ],
    "error": null,
-   "latency_ms": 548.0,
+   "latency_ms": 910.5,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3220,7 +3100,7 @@
     "bad_checksum"
    ],
    "error": null,
-   "latency_ms": 589.8,
+   "latency_ms": 877.2,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,
@@ -3270,7 +3150,7 @@
     "truncated"
    ],
    "error": null,
-   "latency_ms": 324.9,
+   "latency_ms": 402.8,
    "input_tokens": 0,
    "output_tokens": 0,
    "llm_calls": 0,

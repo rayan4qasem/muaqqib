@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from evals import generate_dataset as gen
 from evals import run_eval
-from evals.render import Degradation, find_chromium, letter_html
+from evals.render import LAYOUTS, Degradation, find_chromium, letter_html
 
 from muaqqib.arabic import validate_iban, validate_iqama, validate_national_id
 from muaqqib.extraction import RuleExtractor
@@ -89,6 +89,53 @@ def test_render_html_escapes_and_degrades() -> None:
     assert "blur(1px)" in page
     assert Degradation().is_clean
     assert not Degradation(noise=0.1).is_clean
+
+
+LETTER = (
+    "المملكة العربية السعودية\nإدارة الرخص الإنشائية\nالرقم: م ع/٣٥٧/٤٦\n"
+    "التاريخ: ١٤٤٧/٠٢/١٣هـ\nالموضوع: استكمال وثائق المنافسة\n\n"
+    "رقم السجل التجاري: 7001938968\nنأمل تزويدنا بالمستندات خلال (٥) يوماً.\n\n"
+    "وتقبلوا خالص التحية والتقدير،،،\n\nمدير إدارة الخدمات\nخالد بن سعد العطيري\n"
+)
+
+
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_every_layout_keeps_every_word(layout: str) -> None:
+    page = letter_html(LETTER, Degradation(noise=0.1), layout)
+    for word in ("م ع/٣٥٧/٤٦", "١٤٤٧/٠٢/١٣هـ", "7001938968", "خالد بن سعد العطيري"):
+        assert word in page
+    assert "feTurbulence" in page
+
+
+def test_two_column_puts_number_and_dates_beside_the_letterhead() -> None:
+    page = letter_html(LETTER, layout="two_column")
+    side = page.split('<div class="col side">', 1)[1].split("</div></div>", 1)[0]
+    assert "الرقم: م ع/٣٥٧/٤٦" in side
+    assert "التاريخ: ١٤٤٧/٠٢/١٣هـ" in side
+    assert "المملكة" not in side
+    assert "الموضوع" not in side
+
+
+def test_table_layout_turns_field_lines_into_rows() -> None:
+    page = letter_html(LETTER, layout="table")
+    assert '<th class="line">رقم السجل التجاري</th><td class="line">7001938968</td>' in page
+    assert '<th class="line">نأمل' not in page
+
+
+def test_stamp_signature_and_photo_overlays() -> None:
+    assert 'class="stamp"' in letter_html(LETTER, layout="letterhead")
+    signed = letter_html(LETTER, layout="signature")
+    assert signed.index('<div class="sign">') < signed.index("مدير إدارة الخدمات")
+    assert 'class="signature"' in signed
+    photo = letter_html(LETTER, Degradation(rotate_deg=1.5), layout="photo")
+    assert "perspective" in photo
+    assert "--rot: 1.5deg" in photo
+    assert '<div class="sign">' not in letter_html("سطر واحد", layout="signature")
+
+
+def test_unknown_layout_is_refused() -> None:
+    with pytest.raises(ValueError, match="unknown layout"):
+        letter_html(LETTER, layout="poster")
 
 
 def test_find_chromium_reports_absence(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -195,11 +242,11 @@ def test_check_against_a_given_baseline(tmp_path: Path, capsys: pytest.CaptureFi
     perfect = {"metrics": {"quality": _quality(1.0, 1.0, 0.0)}}
     baseline = tmp_path / "baseline.json"
     baseline.write_text(json.dumps(perfect), "utf-8")
-    # The first 15 documents are read perfectly; 20 reaches a known identifier miss
-    # that is not escalated, which a perfect baseline's false confidence cannot allow.
-    assert run_eval.main(["--check", "--quiet", "--limit", "20", "--baseline", str(baseline)]) == 1
+    # The first 45 documents are read perfectly; by 55 the rules extractor has missed
+    # enough required documents that a perfect baseline's F1 cannot allow it.
+    assert run_eval.main(["--check", "--quiet", "--limit", "55", "--baseline", str(baseline)]) == 1
     err = capsys.readouterr().err
-    assert "REGRESSION false_confidence_rate" in err
+    assert "REGRESSION micro_f1" in err
     assert "[  1/" not in err  # --quiet leaves only the verdict on stderr
     missing = tmp_path / "missing.json"
     assert run_eval.main(["--check", "--quiet", "--limit", "1", "--baseline", str(missing)]) == 1

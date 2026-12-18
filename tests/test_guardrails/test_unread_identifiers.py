@@ -69,3 +69,21 @@ def test_only_the_unread_field_is_reported() -> None:
     text = "رقم الهوية الوطنية: 1815122328\nرقم الآيبان: 580320187645964886701330"
     scan = scan_for_unread_identifiers(text, ["1815122328"])
     assert scan.unread == ("iban",)
+
+
+def test_a_label_that_wraps_onto_the_next_line_is_still_judged() -> None:
+    # dev scan req-015-heavy: the CR label wrapped and OCR kept three of ten digits.
+    text = (
+        "بشأن طلبكم الخاص بالمنشأة ذات السجل\n"
+        "التجاري رقم 659 نفيدكم بأئه بعد دراسة الطلب تبيّن نقص بعض المتطلبات"
+    )
+    scan = scan_for_unread_identifiers(text, [])
+    assert scan.unread == ("commercial_registration",)
+    assert scan.lines == ("بشأن طلبكم الخاص بالمنشأة ذات السجل",)
+    assert not scan_for_unread_identifiers(text.replace("659", "4030156659"), ["4030156659"]).found
+
+
+def test_a_bank_account_number_is_an_iban_field() -> None:
+    # dev scan ntf-007-medium: an Arabic-Indic IBAN read as letters and symbols.
+    text = "طريق التحويل إلى الحساب رقم ٢و٩هـ ٥+٥& و&ذ٦ ٥٥و٦ ك٥٦٤ ٨٤٤ك."
+    assert scan_for_unread_identifiers(text, []).unread == ("iban",)
