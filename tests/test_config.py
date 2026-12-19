@@ -14,6 +14,7 @@ def _isolated_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         "MUAQQIB_LOG_LEVEL",
         "MUAQQIB_DB_PATH",
         "MUAQQIB_MAX_TOKENS_PER_RUN",
+        "MUAQQIB_OCR_RECOGNIZER",
     ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.chdir(tmp_path)  # no stray .env from the developer's checkout
@@ -53,6 +54,14 @@ def test_rejects_invalid_values(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MUAQQIB_LOG_LEVEL", "LOUD")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_fine_tuned_recognizer_is_off_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings().ocr_recognizer is None
+    monkeypatch.setenv("MUAQQIB_OCR_RECOGNIZER", "")
+    assert Settings().ocr_recognizer is None
+    monkeypatch.setenv("MUAQQIB_OCR_RECOGNIZER", "models/parseq-arabic-ft2")
+    assert Settings().ocr_recognizer == "models/parseq-arabic-ft2"
 
 
 def test_get_settings_is_cached() -> None:

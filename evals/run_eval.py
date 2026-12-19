@@ -48,10 +48,10 @@ if __package__ in (None, ""):  # allow `python evals/run_eval.py`
 
 from evals.failure_analysis import Failure, analyze, distribution
 from evals.metrics import DocScore, Summary, operational, score_document
+from muaqqib.agent.graph import routed_ocr
 from muaqqib.config import get_settings
 from muaqqib.extraction import ClaudeExtractor, ExtractionError, Extractor, RuleExtractor
 from muaqqib.extraction.pipeline import ExtractionRun, extract_loaded
-from muaqqib.ingest.arabic_ocr import RoutedOcr
 from muaqqib.ingest.loader import UnsupportedDocumentError, load_document
 from muaqqib.ingest.ocr import ClaudeVisionOcr, OcrEngine, OcrError, TesseractOcr
 from muaqqib.llm import (
@@ -615,7 +615,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ocr: OcrEngine = (
         ClaudeVisionOcr(client, model)
         if client and args.ocr == "claude"
-        else RoutedOcr()
+        else routed_ocr(get_settings())
         if args.ocr == "arabic"
         else TesseractOcr()
     )

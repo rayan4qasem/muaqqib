@@ -244,6 +244,22 @@ def test_make_deps_routes_scans_through_the_arabic_models(
     assert isinstance(make_deps(no_key, ocr="tesseract").ocr, TesseractOcr)
 
 
+def test_a_fine_tuned_recognizer_setting_makes_it_the_main_reader(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    plain = make_deps(Settings(_env_file=None), ocr="arabic").ocr
+    assert isinstance(plain, RoutedOcr)
+    assert plain.fine_tuned is None
+    tuned = make_deps(
+        Settings(_env_file=None, ocr_recognizer="models/parseq-arabic-ft2"), ocr="arabic"
+    ).ocr
+    assert isinstance(tuned, RoutedOcr)
+    assert isinstance(tuned.fine_tuned, OnnxArabicOcr)
+    assert tuned.fine_tuned.recognizer == "models/parseq-arabic-ft2"
+    assert tuned.name == "routed-tesseract-ara+eng+onnxtr-arabic-ft"
+
+
 def test_ocr_warnings_send_the_document_to_review() -> None:
     deps = AgentDeps(extractor=RuleExtractor(), ocr=_FakeOcr(warnings=("قراءتان مختلفتان",)))
     report = run_agent(load_bytes(PNG, "scan.png"), deps)

@@ -12,6 +12,10 @@ systematic causes, each fixed here with one more cheap Tesseract run:
   written back (:func:`repair_ibans`), so a repair cannot invent an IBAN.
 * It reads ``ع`` as ``¢`` next to Western digits; the Arabic-only model does not
   (:func:`restore_arabic_letters`, :func:`restore_reference_prefix`).
+* The fine-tuned Arabic recognizer gets a date's digits right but, where the
+  detector cut the date into two boxes, puts the halves in the wrong order
+  (``1/13 2025/1م`` for ``2025/11/13م``). A reading that has a whole date with
+  exactly those digits puts it back (:func:`restore_split_dates`).
 * On low-resolution scans a second reading of an enlarged copy disagrees with the
   first on different words; the Arabic models break the tie
   (:func:`vote_second_reading`).
@@ -62,6 +66,16 @@ _REFERENCE: Final = re.compile(
 _NOT_REFERENCE: Final = re.compile(r"ضريبي|هوي|إقام|اقام|سجل|آيبان|ايبان|جوال|هاتف|حساب")
 # A reference opening with a lone digit where a letter belongs: ٣ ع/٣٥٧/٤٦ for م ع/٣٥٧/٤٦.
 _DIGIT_FOR_LETTER: Final = re.compile(r"^[0-9٠-٩][\s.:]*([\u0621-\u064a])/")
+
+
+# A whole date: year first or last, digits already Western.
+_WHOLE_DATE: Final = re.compile(
+    r"(?<![0-9/])(?:[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}|[0-9]{1,2}/[0-9]{1,2}/[0-9]{4})(?![0-9/])"
+)
+_DATE_SUFFIX: Final = re.compile(r"هـ|ه|م")
+_ARABIC_INDIC: Final = re.compile(r"[٠-٩]")
+_INDIC_DIGITS: Final = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+_MAX_SPLIT_PIECES: Final = 3
 
 
 def _norm(word: str) -> str:
@@ -381,3 +395,79 @@ def _reference_prefix(reading: str, letter: str) -> str | None:
         found = re.match(r"^((?:[\u0621-\u064a]+\s)+)" + re.escape(letter) + "/", match.group(2))
         return found.group(1) if found else None
     return None
+
+
+def _digits(text: str) -> str:
+    return "".join(sorted(ch for ch in to_western_digits(text) if ch.isdigit()))
+
+
+def _split_date(words: Sequence[str], dates: Sequence[str]) -> tuple[int, int, str] | None:
+    """A stretch of ``words`` holding exactly one of ``dates``' digits, but not the date."""
+    for start, word in enumerate(words):
+        if not _ANY_DIGIT.search(word):
+            continue
+        for end in range(start + 2, min(start + _MAX_SPLIT_PIECES, len(words)) + 1):
+            stretch = words[start:end]
+            if not all(_ANY_DIGIT.search(w) for w in stretch):
+                break
+            joined = to_western_digits(" ".join(stretch))
+            if _WHOLE_DATE.search(joined):
+                break
+            digits = _digits(joined)
+            for found in dates:
+                if _digits(found) == digits:
+                    return start, end, found
+    return None
+
+
+def _rewrite_date(stretch: Sequence[str], found: str, other_suffix: str) -> str:
+    """``found`` in the stretch's digit script, with the stretch's suffix if it had one."""
+    joined = "".join(stretch)
+    if _ARABIC_INDIC.search(joined):
+        found = found.translate(_INDIC_DIGITS)
+    suffix = _DATE_SUFFIX.search(joined)
+    mark = suffix.group(0) if suffix else other_suffix
+    return found + ("هـ" if mark == "ه" else mark)
+
+
+def _repair_dates_in_line(line: str, other: str) -> str:
+    western = to_western_digits(other)
+    dates = {
+        m.group(0): _DATE_SUFFIX.match(western, m.end()) for m in _WHOLE_DATE.finditer(western)
+    }
+    if not dates:
+        return line
+    words = line.split()
+    while (hit := _split_date(words, list(dates))) is not None:
+        start, end, found = hit
+        suffix = dates.pop(found)
+        new = _rewrite_date(words[start:end], found, suffix.group(0) if suffix else "")
+        words[start:end] = [new]
+    return " ".join(words)
+
+
+def restore_split_dates(text: str, readings: Sequence[str]) -> str:
+    """Put back dates whose halves ``text`` holds in the wrong order.
+
+    A stretch of up to three words with digits but no whole date is replaced by a
+    whole date from another reading of the same line only if the two hold exactly
+    the same digits, so the repair can reorder digits but never change one. The
+    date is written in the stretch's digit script, with its ``هـ`` or ``م``.
+
+    Example:
+        >>> restore_split_dates("الموافق: 1/13 2025/1م", ["الموافق: 2025/11/13م"])
+        'الموافق: 2025/11/13م'
+        >>> restore_split_dates("الموافق: 1/13 2025/1م", ["الموافق: 2025/11/18م"])
+        'الموافق: 1/13 2025/1م'
+    """
+    lines = text.split("\n")
+    for reading in readings:
+        if not reading.strip():
+            continue
+        pairs = align_lines(lines, _lines(reading))
+        lines = [
+            _repair_dates_in_line(line, other) if other else line
+            for line, other in pairs
+            if line is not None
+        ]
+    return "\n".join(lines)
