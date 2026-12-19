@@ -46,6 +46,7 @@ from muaqqib.ingest.ocr_repair import (
     restore_arabic_letters,
     restore_latin_identifiers,
     restore_reference_prefix,
+    restore_split_dates,
     vote_second_reading,
 )
 from muaqqib.llm import Usage
@@ -313,12 +314,15 @@ def fuse_transcriptions(tesseract_text: str, arabic_text: str) -> str:
     return fuse_readings(Readings(tesseract_text, arabic_text))
 
 
-def fine_tuned_text(fine_tuned: str, tesseract: str) -> str:
+def fine_tuned_text(fine_tuned: str, tesseract: str, arabic_enlarged: str = "") -> str:
     """The main text when a fine-tuned Arabic recognizer read the page.
 
-    The fine-tuned reading is kept as it is, numbers and references included. Only
-    common administrative words it garbled are taken from Tesseract
-    (:func:`muaqqib.ingest.ocr_lexicon.restore_listed_words`), then dots lost on
+    The fine-tuned reading is kept as it is, numbers and references included,
+    with three repairs. A date whose halves it put in the wrong order is rebuilt
+    from Tesseract's or the original Arabic models' (``arabic_enlarged``) reading
+    of the same digits (:func:`muaqqib.ingest.ocr_repair.restore_split_dates`).
+    Common administrative words it garbled are taken from Tesseract
+    (:func:`muaqqib.ingest.ocr_lexicon.restore_listed_words`), and dots lost on
     listed words are put back (:func:`muaqqib.ingest.ocr_lexicon.correct_text`).
     Pages are repaired one by one; if the engines found a different number of
     pages, only the dot repair runs.
@@ -334,9 +338,10 @@ def fine_tuned_text(fine_tuned: str, tesseract: str) -> str:
     f_pages, t_pages = fine_tuned.split("\f"), tesseract.split("\f")
     if len(f_pages) != len(t_pages):
         return correct_text(fine_tuned)
+    helpers = _pages(arabic_enlarged, len(f_pages))
     return "\n\f\n".join(
-        correct_text(restore_listed_words(f, t)).strip("\n")
-        for f, t in zip(f_pages, t_pages, strict=True)
+        correct_text(restore_listed_words(restore_split_dates(f, [t, a]), t)).strip("\n")
+        for f, t, a in zip(f_pages, t_pages, helpers, strict=True)
     )
 
 
@@ -573,7 +578,7 @@ class RoutedOcr:
             texts = {key: future.result().text for key, future in futures.items()}
         first = texts["tesseract"]
         if self.fine_tuned is not None:
-            text = fine_tuned_text(second.text, first)
+            text = fine_tuned_text(second.text, first, texts.get("arabic_enlarged", ""))
         else:
             text = fuse_readings(
                 Readings(

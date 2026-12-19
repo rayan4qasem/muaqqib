@@ -16,6 +16,7 @@ from muaqqib.ingest.ocr_repair import (
     restore_arabic_letters,
     restore_latin_identifiers,
     restore_reference_prefix,
+    restore_split_dates,
     vote_second_reading,
 )
 
@@ -170,3 +171,49 @@ def test_reference_line_without_a_reference_shape_is_skipped() -> None:
     assert restore_reference_prefix(text, ["الإدارة العامة\nالرقم: م ع/47/لاه؟"]) == (
         "رقم الهوية الوطنية: ١٨٥٦٢٦٠١٢٨\nالرقم: م ع/٣٥٧/٤٦"
     )
+
+
+# The fine-tuned recognizer on dates the detector cut in two (dev req-019, test ntf-007).
+@pytest.mark.parametrize(
+    ("fine_tuned", "readings", "fixed"),
+    [
+        ("الموافق: 1/13 2025/1م", ["الموافق: 2025/11/13م"], "الموافق: 2025/11/13م"),
+        (
+            "ونأمل سداده في موعد أقصاه TI 1/09 1447/1هـ",
+            ["ونأمل سداده في sega أقصاد 1447/11/09ه"],
+            "ونأمل سداده في موعد أقصاه TI 1447/11/09هـ",
+        ),
+        # Arabic-Indic digits: the original models' reading of the enlarged page has it
+        # whole; the date keeps the fine-tuned reading's digit script and suffix
+        (
+            "التاريخ: ٢/١٢ ١٤٤٧/١هـ",
+            ["التاريخ: ‎-BIEAW/", "التاريخ: ١٤٤٧/١٢/١٢ه"],
+            "التاريخ: ١٤٤٧/١٢/١٢هـ",
+        ),
+        # no suffix on the fine-tuned halves: the other reading's is used
+        ("بتاريخ 1/13 1447/1 ونأمل", ["بتاريخ 1447/11/13ه. ونأمل"], "بتاريخ 1447/11/13هـ ونأمل"),
+    ],
+)
+def test_split_dates_are_rebuilt_from_a_reading_with_the_same_digits(
+    fine_tuned: str, readings: list[str], fixed: str
+) -> None:
+    assert restore_split_dates(fine_tuned, readings) == fixed
+
+
+@pytest.mark.parametrize(
+    ("fine_tuned", "readings"),
+    [
+        # one digit differs: the repair may reorder digits, never change them
+        ("الموافق: 1/13 2025/1م", ["الموافق: 2025/11/18م"]),
+        # the date is already whole
+        ("الموافق: 2025/11/13م", ["الموافق: 2025/11/31م"]),
+        # no reading has a whole date
+        ("الموافق: 1/13 2025/1م", ["الموافق: 18/(١/:8 0م", ""]),
+        # the digits are spread over words that are not one date
+        ("رقم 2025 بتاريخ 1/13 لعام 1", ["رقم بتاريخ 2025/11/13م"]),
+    ],
+)
+def test_dates_stay_unless_a_reading_holds_the_same_digits(
+    fine_tuned: str, readings: list[str]
+) -> None:
+    assert restore_split_dates(fine_tuned, readings) == fine_tuned
