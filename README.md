@@ -65,7 +65,24 @@ confidence fell from 21.7% to 5.7% (95% CI 3.0% to 8.0%), escalation recall rose
 instead of 46%, and the second Arabic reading roughly doubles OCR time on a scan. On 300 more
 held-out scans in five page layouts the generator never used (two-column header, table,
 letterhead with stamp, pen signature, phone photo) F1 is 73.6%, against 88% on the familiar
-layout: table-style letters fall to 42.5%, so layout, not text, is now the largest OCR gap. The
+layout: table-style letters fall to 42.5%, so layout, not text, is now the largest OCR gap.
+
+A recognizer fine-tuned from mawshor's on synthetic Arabic letter lines (rayan's GPU, no
+benchmark seeds in its training data) can replace the merge: set `MUAQQIB_OCR_RECOGNIZER` to
+its Hugging Face repo or folder. Its reading is the text; Tesseract only puts back common
+administrative words it garbled (`ريوماً` for `يوماً`) and dates whose halves it swapped,
+and only when another engine read the same digits. Every engine's reading still goes to the
+agreement check. With the rules extractor, against the merge above:
+
+| Set (300 scans each) | F1 | CER | False confidence | Escalation recall | Escalated |
+|---|---|---|---|---|---|
+| familiar layout, held out (seed 2026) | 88.0% → 91.7% | 2.08% → 0.78% | 5.7% → 2.0% | 100% → 100% | 55.7% → 50.0% |
+| five unseen layouts (seed 3030, scored once) | 73.6% → 83.5% | 7.39% → 4.32% | 4.0% → 5.0% | 100% → 100% | 78.3% → 66.0% |
+
+The seed 2026 set is no longer a clean hold-out for this reader: its first score missed one
+letter (a date the detector cut in two), and the date repair was written after looking at
+it. Table-style letters are still the weak spot (F1 50.8%).
+
 The
 [history table](evals/results/RESULTS.md#history) records every published run against its commit.
 
