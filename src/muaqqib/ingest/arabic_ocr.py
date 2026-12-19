@@ -26,18 +26,20 @@ per page, the pair read the Hijri issue date on 14 of 15 scans instead of 6.
 from __future__ import annotations
 
 import io
+import json
 import re
 import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from difflib import SequenceMatcher
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from muaqqib.arabic.normalize import normalize_for_matching
 from muaqqib.ingest.loader import LoadedDocument, SourceKind, load_bytes
 from muaqqib.ingest.ocr import OcrEngine, OcrError, OcrResult, TesseractOcr
-from muaqqib.ingest.ocr_lexicon import correct_text
+from muaqqib.ingest.ocr_lexicon import correct_text, restore_listed_words
 from muaqqib.ingest.ocr_repair import (
     align_lines,
     repair_ibans,
@@ -311,6 +313,33 @@ def fuse_transcriptions(tesseract_text: str, arabic_text: str) -> str:
     return fuse_readings(Readings(tesseract_text, arabic_text))
 
 
+def fine_tuned_text(fine_tuned: str, tesseract: str) -> str:
+    """The main text when a fine-tuned Arabic recognizer read the page.
+
+    The fine-tuned reading is kept as it is, numbers and references included. Only
+    common administrative words it garbled are taken from Tesseract
+    (:func:`muaqqib.ingest.ocr_lexicon.restore_listed_words`), then dots lost on
+    listed words are put back (:func:`muaqqib.ingest.ocr_lexicon.correct_text`).
+    Pages are repaired one by one; if the engines found a different number of
+    pages, only the dot repair runs.
+
+    Merging this reading word by word with Tesseract, as :func:`fuse_readings`
+    does for the original models, made it worse: Tesseract now spells Arabic words
+    worse than the reading it would replace.
+
+    Example:
+        >>> fine_tuned_text("خلال خمسة عشر ريوماً من تاريخه", "خلال خمسة عشر يوماً من تاريخه")
+        'خلال خمسة عشر يوماً من تاريخه'
+    """
+    f_pages, t_pages = fine_tuned.split("\f"), tesseract.split("\f")
+    if len(f_pages) != len(t_pages):
+        return correct_text(fine_tuned)
+    return "\n\f\n".join(
+        correct_text(restore_listed_words(f, t)).strip("\n")
+        for f, t in zip(f_pages, t_pages, strict=True)
+    )
+
+
 def reference_letters(text: str) -> str | None:
     """The letters that open the reference number (``م ع`` in ``الرقم: م ع/٣٥٧/٤٦``).
 
@@ -351,11 +380,38 @@ def _page_images(document: LoadedDocument) -> Any:
     return DocumentFile.from_images(document.data)
 
 
+def _load_recognizer(recognizer: str) -> Any:
+    """An OnnxTR recognizer from a Hugging Face repo id or a local model folder.
+
+    A folder must hold ``model.onnx`` and the ``config.json`` written with it (the
+    layout of an OnnxTR Hugging Face repo).
+    """
+    from onnxtr.models import from_hub, recognition  # noqa: PLC0415 - optional dependency
+
+    folder = Path(recognizer)
+    if not folder.is_dir():
+        return from_hub(recognizer)
+    try:
+        config = json.loads((folder / "config.json").read_text(encoding="utf-8"))
+        build = getattr(recognition, config["arch"])
+        model = build(
+            str(folder / "model.onnx"), input_shape=config["input_shape"], vocab=config["vocab"]
+        )
+    except (OSError, KeyError, AttributeError, ValueError) as exc:
+        msg = f"{recognizer}: not an OnnxTR recognizer folder (model.onnx + config.json): {exc}"
+        raise OcrError(msg) from exc
+    return model
+
+
 class OnnxArabicOcr:
     """Arabic text detection and recognition with mawshor's OnnxTR models, on CPU."""
 
     def __init__(self, detector: str = DETECTOR_REPO, recognizer: str = RECOGNIZER_REPO) -> None:
-        """Use the given Hugging Face model repos; models load on first use."""
+        """Use the given models; they load on first use.
+
+        ``recognizer`` is a Hugging Face repo id or a local folder holding
+        ``model.onnx`` and its ``config.json``, such as the fine-tuned recognizer.
+        """
         self.detector = detector
         self.recognizer = recognizer
         self._predictor: OCRPredictor | None = None
@@ -363,7 +419,7 @@ class OnnxArabicOcr:
     @property
     def name(self) -> str:
         """Engine label."""
-        return "onnxtr-arabic"
+        return "onnxtr-arabic" if self.recognizer == RECOGNIZER_REPO else "onnxtr-arabic-ft"
 
     @staticmethod
     def available() -> bool:
@@ -381,7 +437,7 @@ class OnnxArabicOcr:
             except ImportError as exc:
                 raise OcrError(INSTALL_HINT) from exc
             self._predictor = ocr_predictor(
-                det_arch=from_hub(self.detector), reco_arch=from_hub(self.recognizer)
+                det_arch=from_hub(self.detector), reco_arch=_load_recognizer(self.recognizer)
             )
         return self._predictor
 
@@ -452,6 +508,12 @@ class RoutedOcr:
     off). That reading is not merged: it is the only second opinion on Arabic-Indic
     digits, which Tesseract cannot read, and it goes into :attr:`OcrResult.readings`
     for the agreement check (:mod:`muaqqib.guardrails.ocr_agreement`).
+
+    With ``fine_tuned`` (an :class:`OnnxArabicOcr` running a recognizer fine-tuned
+    on Arabic letters), that reading becomes the main text instead of the merge
+    (:func:`fine_tuned_text`), and the original Arabic models read only the
+    enlarged copy, as the independent second opinion on Arabic-Indic digits. Every
+    reading still goes to the agreement check and the injection scan.
     """
 
     def __init__(  # noqa: PLR0913 - keyword-only engine options
@@ -463,6 +525,7 @@ class RoutedOcr:
         arabic_only: OcrEngine | None = None,
         enlarge_to: int | None = ENLARGED_WIDTH,
         second_arabic: bool = True,
+        fine_tuned: OcrEngine | None = None,
     ) -> None:
         """Use the given engines; see the class docstring for the defaults."""
         if tesseract is None:
@@ -474,11 +537,13 @@ class RoutedOcr:
         self.arabic_only = arabic_only
         self.enlarge_to = enlarge_to
         self.second_arabic = second_arabic
+        self.fine_tuned = fine_tuned
 
     @property
     def name(self) -> str:
         """Engine label."""
-        return f"routed-{self.tesseract.name}+{self.arabic.name}"
+        main = self.fine_tuned or self.arabic
+        return f"routed-{self.tesseract.name}+{main.name}"
 
     def transcribe(self, document: LoadedDocument) -> OcrResult:
         """Run every engine, merge their words, flag disagreements on the reference.
@@ -501,21 +566,27 @@ class RoutedOcr:
             futures = {
                 key: pool.submit(engine.transcribe, doc) for key, (engine, doc) in jobs.items()
             }
-            second = self.arabic.transcribe(document)
+            main = self.fine_tuned or self.arabic
+            second = main.transcribe(document)
             if larger is not None and self.second_arabic:
                 futures["arabic_enlarged"] = pool.submit(self.arabic.transcribe, larger)
             texts = {key: future.result().text for key, future in futures.items()}
         first = texts["tesseract"]
-        readings = Readings(
-            first,
-            second.text,
-            english=texts.get("english", ""),
-            arabic_only=texts.get("arabic_only", ""),
-            enlarged=texts.get("enlarged", ""),
-        )
+        if self.fine_tuned is not None:
+            text = fine_tuned_text(second.text, first)
+        else:
+            text = fuse_readings(
+                Readings(
+                    first,
+                    second.text,
+                    english=texts.get("english", ""),
+                    arabic_only=texts.get("arabic_only", ""),
+                    enlarged=texts.get("enlarged", ""),
+                )
+            )
         warning = reference_disagreement(first, second.text)
         return OcrResult(
-            fuse_readings(readings),
+            text,
             self.name,
             Usage(),
             (time.perf_counter() - started) * 1000,

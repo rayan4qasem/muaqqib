@@ -5,7 +5,9 @@ scn-001 (Arabic-Indic digits, reference letters misread by mawshor) and scn-011
 (Western digits, which mawshor mangles). No test loads a model.
 """
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -18,7 +20,9 @@ from muaqqib.ingest.arabic_ocr import (
     Readings,
     RoutedOcr,
     Word,
+    _load_recognizer,
     enlarge,
+    fine_tuned_text,
     fuse_readings,
     fuse_transcriptions,
     order_line,
@@ -355,3 +359,98 @@ def test_missing_extra_is_a_clear_ocr_error(monkeypatch: pytest.MonkeyPatch) -> 
     with pytest.raises(OcrError) as caught:
         _page_images(load_bytes(PNG, "scan.png"))
     assert str(caught.value) == INSTALL_HINT
+
+
+FINE_TUNED_PAGE = (
+    "التاريخ: ١٤٤٧/٠٢/٣٠هـ\n"
+    "الموضوع: استيفاء ملاحظات طلب الرخصة الإنشانية\n"
+    "خلال خمسة عشر ريوماً من تاريخه:"
+)
+TESSERACT_PAGE = (
+    "التاريخ: ‎-BIEAW/ Hf s\n"
+    "الموضوع: استيفاء ملاحظات طلب الرخصة الإنشائية\n"
+    "خلال خمسة عشر يوماً من تاريخه:"
+)
+REPAIRED_PAGE = (
+    "التاريخ: ١٤٤٧/٠٢/٣٠هـ\n"
+    "الموضوع: استيفاء ملاحظات طلب الرخصة الإنشائية\n"
+    "خلال خمسة عشر يوماً من تاريخه:"
+)
+
+
+def test_fine_tuned_text_keeps_its_numbers_and_takes_listed_words_from_tesseract() -> None:
+    assert fine_tuned_text(FINE_TUNED_PAGE, TESSERACT_PAGE) == REPAIRED_PAGE
+
+
+def test_fine_tuned_text_repairs_page_by_page() -> None:
+    two = fine_tuned_text(
+        f"{FINE_TUNED_PAGE}\f{FINE_TUNED_PAGE}", f"{TESSERACT_PAGE}\f{TESSERACT_PAGE}"
+    )
+    assert two == f"{REPAIRED_PAGE}\n\f\n{REPAIRED_PAGE}"
+    # Tesseract found one page fewer: only the word list's dot repair runs
+    alone = fine_tuned_text(f"{FINE_TUNED_PAGE}\f{FINE_TUNED_PAGE}", TESSERACT_PAGE)
+    assert "الإنشائية" in alone
+    assert "ريوماً" in alone
+
+
+def test_router_with_a_fine_tuned_reader_uses_its_text_and_keeps_every_reading() -> None:
+    seen: list[str] = []
+    original = _Recording("arabic", "التاريخ: ١٤٤٧/٠٢/٣٠ه", seen)
+    fine_tuned = _Recording("arabic-ft", FINE_TUNED_PAGE, seen)
+    engine = RoutedOcr(
+        _Fixed("tesseract", TESSERACT_PAGE), original, enlarge_to=800, fine_tuned=fine_tuned
+    )
+    assert engine.name == "routed-tesseract+arabic-ft"
+    result = engine.transcribe(load_bytes(_png(400, 560), "scan.png"))
+    assert result.text == REPAIRED_PAGE
+    # the fine-tuned model reads the page, the original models only the enlarged copy
+    assert sorted(seen) == ["scan.png", "scan.png@800px"]
+    assert result.readings == (
+        TESSERACT_PAGE,
+        FINE_TUNED_PAGE,
+        TESSERACT_PAGE,
+        "التاريخ: ١٤٤٧/٠٢/٣٠ه",
+    )
+
+
+def test_router_with_a_fine_tuned_reader_still_reports_reference_disagreement() -> None:
+    engine = RoutedOcr(
+        _Fixed("tesseract", "الرقم: م ع/357/46"),
+        _Fixed("arabic", ""),
+        enlarge_to=None,
+        fine_tuned=_Fixed("arabic-ft", "الرقم: ح ع/٣٥٧/٤٦"),
+    )
+    result = engine.transcribe(load_bytes(PNG, "scan.png"))
+    assert result.text == "الرقم: ح ع/٣٥٧/٤٦"
+    assert len(result.warnings) == 1
+
+
+def test_fine_tuned_recognizer_is_named_apart() -> None:
+    assert OnnxArabicOcr().name == "onnxtr-arabic"
+    assert OnnxArabicOcr(recognizer="models/parseq-arabic-ft2").name == "onnxtr-arabic-ft"
+
+
+def test_recognizer_loads_from_a_local_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    recognition = pytest.importorskip("onnxtr.models.recognition")
+    calls: list[tuple[str, Any, str]] = []
+
+    def parseq(path: str, input_shape: Any, vocab: str) -> str:
+        calls.append((path, input_shape, vocab))
+        return "parseq-model"
+
+    monkeypatch.setattr(recognition, "parseq", parseq)
+    config = {"arch": "parseq", "task": "recognition", "input_shape": [3, 32, 128], "vocab": "٠١ءآ"}
+    (tmp_path / "config.json").write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+    assert _load_recognizer(str(tmp_path)) == "parseq-model"
+    assert calls == [(str(tmp_path / "model.onnx"), [3, 32, 128], "٠١ءآ")]
+
+
+def test_a_folder_without_a_recognizer_config_is_a_clear_ocr_error(tmp_path: Path) -> None:
+    pytest.importorskip("onnxtr")
+    with pytest.raises(OcrError, match="not an OnnxTR recognizer folder"):
+        _load_recognizer(str(tmp_path))
+    (tmp_path / "config.json").write_text('{"arch": "no-such-arch"}', encoding="utf-8")
+    with pytest.raises(OcrError, match="not an OnnxTR recognizer folder"):
+        _load_recognizer(str(tmp_path))

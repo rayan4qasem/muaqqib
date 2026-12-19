@@ -117,6 +117,13 @@ class MissingApiKeyError(RuntimeError):
     """A model was requested but ``ANTHROPIC_API_KEY`` is not set."""
 
 
+def routed_ocr(settings: Settings) -> RoutedOcr:
+    """Both OCR engines, with the fine-tuned recognizer as main text when one is set."""
+    if settings.ocr_recognizer is None:
+        return RoutedOcr()
+    return RoutedOcr(fine_tuned=OnnxArabicOcr(recognizer=settings.ocr_recognizer))
+
+
 def make_deps(
     settings: Settings,
     *,
@@ -147,7 +154,7 @@ def make_deps(
     engine: OcrEngine = (
         ClaudeVisionOcr(budgeted, settings.model)
         if budgeted is not None and (ocr == "claude" or (ocr == "auto" and wants_model))
-        else RoutedOcr()
+        else routed_ocr(settings)
         if ocr == "arabic" or (ocr == "auto" and OnnxArabicOcr.available())
         else TesseractOcr()
     )

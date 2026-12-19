@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     review_threshold: float = Field(default=0.7, ge=0.0, le=1.0)
     api_token: SecretStr | None = None
     """Bearer token the REST API requires on every endpoint but /health, when set."""
+    ocr_recognizer: str | None = None
+    """Fine-tuned Arabic OCR recognizer: a Hugging Face repo id or a local folder holding
+    model.onnx and config.json. When set, its reading of a scan is the main text."""
 
     # Langfuse tracing (README section 9) is on only when both keys are set.
     langfuse_public_key: str | None = Field(default=None, alias="LANGFUSE_PUBLIC_KEY")
@@ -44,6 +47,7 @@ class Settings(BaseSettings):
     @field_validator(
         "anthropic_api_key",
         "api_token",
+        "ocr_recognizer",
         "langfuse_public_key",
         "langfuse_secret_key",
         "langfuse_host",
